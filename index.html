@@ -1,0 +1,1253 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>KinoFlow — Умный поток фильмов</title>
+    <style>
+        :root {
+            --bg-color: #0b0d13;
+            --card-bg: #161923;
+            --text-main: #ffffff;
+            --text-muted: #9ca3af;
+            --accent-like: #10b981;
+            --accent-dislike: #ef4444;
+            --accent-super: #3b82f6;
+            --accent-gold: #fbbf24;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            user-select: none;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+        }
+
+        header {
+            width: 100%;
+            max-width: 900px;
+            padding: 20px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .logo-badge {
+            background: linear-gradient(135deg, #6366f1, #ec4899);
+            padding: 4px 10px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .watchlist-btn {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: var(--text-main);
+            padding: 8px 14px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background 0.2s ease, transform 0.15s ease;
+        }
+
+        .watchlist-btn:hover {
+            background: rgba(255, 255, 255, 0.14);
+        }
+
+        .watchlist-count {
+            background: var(--accent-like);
+            color: #052e16;
+            font-size: 12px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 999px;
+        }
+
+        /* Центральная зона */
+        .main-stage {
+            flex: 1;
+            width: 100%;
+            max-width: 460px;
+            padding: 24px 20px 32px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .status-pill {
+            margin-bottom: 18px;
+            font-size: 13px;
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.05);
+            padding: 6px 14px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #6366f1;
+        }
+
+        .status-pill.tuned .status-dot {
+            background: var(--accent-like);
+            box-shadow: 0 0 8px var(--accent-like);
+        }
+
+        .card-stack {
+            position: relative;
+            width: 350px;
+            height: 510px;
+            margin-bottom: 24px;
+        }
+
+        @media (max-width: 400px) {
+            .card-stack {
+                width: 315px;
+                height: 465px;
+            }
+        }
+
+        .movie-card {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #141720;
+            border-radius: 26px;
+            overflow: hidden;
+            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            cursor: grab;
+            transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.3s ease;
+            touch-action: none;
+        }
+
+        .movie-card:active {
+            cursor: grabbing;
+        }
+
+        .movie-card.dragging {
+            transition: none;
+        }
+
+        .poster-fallback {
+            position: absolute;
+            inset: 0;
+            z-index: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding-bottom: 130px;
+            font-size: 72px;
+            font-weight: 900;
+            color: rgba(255, 255, 255, 0.14);
+            letter-spacing: 3px;
+        }
+
+        .poster-img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: center top;
+            z-index: 1;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .poster-img.loaded {
+            opacity: 1;
+        }
+
+        .match-pill {
+            position: absolute;
+            top: 18px;
+            right: 18px;
+            z-index: 3;
+            background: rgba(11, 13, 19, 0.78);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(16, 185, 129, 0.55);
+            color: #6ee7b7;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 5px 11px;
+            border-radius: 999px;
+        }
+
+        .card-overlay {
+            position: relative;
+            z-index: 2;
+            background: linear-gradient(to top, rgba(11, 13, 19, 0.99) 28%, rgba(11, 13, 19, 0.85) 64%, transparent 100%);
+            padding: 46px 24px 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .movie-meta {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13px;
+            color: #fbbf24;
+            font-weight: 600;
+        }
+
+        .movie-duration {
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .movie-title {
+            font-size: 25px;
+            font-weight: 800;
+            line-height: 1.18;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+        }
+
+        .movie-desc {
+            font-size: 13.5px;
+            color: #d1d5db;
+            line-height: 1.44;
+        }
+
+        /* Динамический штамп оценки точками */
+        .rating-stamp {
+            position: absolute;
+            top: 32px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 10px 18px;
+            border: 2.5px solid var(--accent-gold);
+            border-radius: 999px;
+            background: rgba(11, 13, 19, 0.88);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            opacity: 0;
+            z-index: 5;
+            pointer-events: none;
+            transition: border-color 0.12s ease;
+        }
+
+        .stamp-dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.18);
+        }
+
+        .stamp-dot.filled {
+            background: currentColor;
+            box-shadow: 0 0 8px currentColor;
+        }
+
+        /* Пятибалльная шкала кружочками */
+        .rating-panel {
+            width: 100%;
+            max-width: 350px;
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 26px;
+            padding: 16px 20px 18px;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .rating-label-preview {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-muted);
+            min-height: 18px;
+            transition: color 0.15s ease;
+        }
+
+        .rating-circles {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+        }
+
+        .rate-circle {
+            border-radius: 50%;
+            border: 2.5px solid rgba(255, 255, 255, 0.22);
+            background: rgba(255, 255, 255, 0.04);
+            cursor: pointer;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .rate-circle[data-score="1"],
+        .rate-circle[data-score="5"] {
+            width: 48px;
+            height: 48px;
+        }
+
+        .rate-circle[data-score="2"],
+        .rate-circle[data-score="4"] {
+            width: 40px;
+            height: 40px;
+        }
+
+        .rate-circle[data-score="3"] {
+            width: 32px;
+            height: 32px;
+        }
+
+        .rate-circle::after {
+            content: "";
+            width: 38%;
+            height: 38%;
+            border-radius: 50%;
+            background: currentColor;
+            opacity: 0;
+            transform: scale(0.4);
+            transition: opacity 0.18s ease, transform 0.18s ease;
+        }
+
+        .rate-circle:hover,
+        .rate-circle.active {
+            transform: scale(1.14);
+        }
+
+        .rate-circle:hover::after,
+        .rate-circle.active::after {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .rate-circle:active {
+            transform: scale(0.95);
+        }
+
+        .rate-circle[data-score="1"] { color: #ef4444; border-color: rgba(239, 68, 68, 0.45); }
+        .rate-circle[data-score="1"]:hover, .rate-circle[data-score="1"].active {
+            background: rgba(239, 68, 68, 0.2);
+            border-color: #ef4444;
+            box-shadow: 0 0 18px rgba(239, 68, 68, 0.35);
+        }
+
+        .rate-circle[data-score="2"] { color: #f97316; border-color: rgba(249, 115, 22, 0.45); }
+        .rate-circle[data-score="2"]:hover, .rate-circle[data-score="2"].active {
+            background: rgba(249, 115, 22, 0.2);
+            border-color: #f97316;
+            box-shadow: 0 0 16px rgba(249, 115, 22, 0.3);
+        }
+
+        .rate-circle[data-score="3"] { color: #eab308; border-color: rgba(234, 179, 8, 0.45); }
+        .rate-circle[data-score="3"]:hover, .rate-circle[data-score="3"].active {
+            background: rgba(234, 179, 8, 0.2);
+            border-color: #eab308;
+            box-shadow: 0 0 14px rgba(234, 179, 8, 0.3);
+        }
+
+        .rate-circle[data-score="4"] { color: #10b981; border-color: rgba(16, 185, 129, 0.45); }
+        .rate-circle[data-score="4"]:hover, .rate-circle[data-score="4"].active {
+            background: rgba(16, 185, 129, 0.2);
+            border-color: #10b981;
+            box-shadow: 0 0 16px rgba(16, 185, 129, 0.3);
+        }
+
+        .rate-circle[data-score="5"] { color: #3b82f6; border-color: rgba(59, 130, 246, 0.45); }
+        .rate-circle[data-score="5"]:hover, .rate-circle[data-score="5"].active {
+            background: rgba(59, 130, 246, 0.22);
+            border-color: #3b82f6;
+            box-shadow: 0 0 18px rgba(59, 130, 246, 0.38);
+        }
+
+        .scale-ends {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: var(--text-muted);
+            padding: 0 4px;
+        }
+
+        /* Экран завершения */
+        .empty-state {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 28px;
+            background: var(--card-bg);
+            border-radius: 26px;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            gap: 16px;
+        }
+
+        .primary-btn {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            border: none;
+            padding: 12px 22px;
+            border-radius: 14px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: opacity 0.2s ease;
+        }
+
+        .primary-btn:hover {
+            opacity: 0.9;
+        }
+
+        .secondary-btn {
+            background: transparent;
+            color: var(--text-muted);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            padding: 10px 18px;
+            border-radius: 12px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        /* Модальное окно списка */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.72);
+            backdrop-filter: blur(6px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            padding: 20px;
+        }
+
+        .modal-backdrop.open {
+            display: flex;
+        }
+
+        .modal-box {
+            background: #161923;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 24px;
+            width: 100%;
+            max-width: 440px;
+            max-height: 80vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        .modal-header {
+            padding: 20px 24px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h3 {
+            font-size: 18px;
+            font-weight: 700;
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            font-size: 22px;
+            cursor: pointer;
+        }
+
+        .saved-list {
+            padding: 18px 24px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .saved-item {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.07);
+            border-radius: 14px;
+            padding: 12px 14px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .saved-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .saved-thumb {
+            width: 40px;
+            height: 58px;
+            border-radius: 8px;
+            object-fit: cover;
+            object-position: center top;
+            flex-shrink: 0;
+            background: #1f2433;
+        }
+
+        .saved-item h4 {
+            font-size: 15px;
+            margin-bottom: 4px;
+        }
+
+        .saved-item span {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .mini-dots {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .mini-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .mini-dot.on.s4 { background: #10b981; }
+        .mini-dot.on.s5 { background: #3b82f6; }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">
+            <span>KinoFlow</span>
+            <span class="logo-badge">SMART</span>
+        </div>
+        <div class="header-actions">
+            <button class="watchlist-btn" id="open-watchlist">
+                <span>Любимые</span>
+                <span class="watchlist-count" id="watchlist-count">0</span>
+            </button>
+        </div>
+    </header>
+
+    <main class="main-stage">
+        <div class="status-pill" id="status-pill">
+            <span class="status-dot"></span>
+            <span id="status-text">Оцени просмотренный фильм, чтобы настроить ленту</span>
+        </div>
+
+        <div class="card-stack" id="card-stack">
+            <!-- Карточки рендерятся динамически -->
+        </div>
+
+        <div class="rating-panel">
+            <div class="rating-label-preview" id="rating-preview">Как тебе этот фильм?</div>
+            <div class="rating-circles" id="rating-scale">
+                <button class="rate-circle" data-score="1" aria-label="Ужасно, зря потратил время"></button>
+                <button class="rate-circle" data-score="2" aria-label="Слабовато, не зашло"></button>
+                <button class="rate-circle" data-score="3" aria-label="Нормально, на один раз"></button>
+                <button class="rate-circle" data-score="4" aria-label="Отличный фильм, понравился"></button>
+                <button class="rate-circle" data-score="5" aria-label="Шедевр, в любимые!"></button>
+            </div>
+            <div class="scale-ends">
+                <span>Ужасно</span>
+                <span>На один раз</span>
+                <span>Шедевр</span>
+            </div>
+        </div>
+    </main>
+
+    <!-- Модальное окно со списком понравившихся фильмов -->
+    <div class="modal-backdrop" id="modal-backdrop">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>Понравившиеся фильмы</h3>
+                <button class="close-modal" id="close-modal">✕</button>
+            </div>
+            <div class="saved-list" id="saved-list">
+                <!-- Список выбранных фильмов -->
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const movieDatabase = [
+    {
+        "id": 1,
+        "itunesId": 960891136,
+        "title": "Интерстеллар",
+        "enTitle": "Interstellar",
+        "year": 2014,
+        "duration": "2 ч 49 мин",
+        "rating": "8.7",
+        "desc": "Когда засуха приводит человечество к продовольственному кризису, коллектив исследователей отправляется сквозь червоточину в космос.",
+        "tags": [
+            "космос",
+            "фантастика",
+            "драма",
+            "сюжетный поворот",
+            "наука"
+        ],
+        "gradient": "linear-gradient(135deg, #0f2027, #203a43, #2c5364)"
+    },
+    {
+        "id": 2,
+        "itunesId": 1487329446,
+        "title": "Достать ножи",
+        "enTitle": "Knives Out",
+        "year": 2019,
+        "duration": "2 ч 10 мин",
+        "rating": "8.1",
+        "desc": "Частный детектив расследует загадочную смерть эксцентричного автора криминальных романов в кругу его эксцентричной семьи.",
+        "tags": [
+            "детектив",
+            "юмор",
+            "сюжетный поворот",
+            "интрига",
+            "особняк"
+        ],
+        "gradient": "linear-gradient(135deg, #4b1248, #8e2de2)"
+    },
+    {
+        "id": 3,
+        "itunesId": 941928378,
+        "title": "Джон Уик",
+        "enTitle": "John Wick",
+        "year": 2014,
+        "duration": "1 ч 41 мин",
+        "rating": "7.4",
+        "desc": "Бывший наёмный убийца выходит из отставки, чтобы отомстить гангстерам, отнявшим у него всё.",
+        "tags": [
+            "экшен",
+            "боевик",
+            "месть",
+            "неон",
+            "динамика"
+        ],
+        "gradient": "linear-gradient(135deg, #2b1055, #7597de)"
+    },
+    {
+        "id": 4,
+        "itunesId": 562417121,
+        "title": "1+1 (Неприкасаемые)",
+        "enTitle": "The Intouchables",
+        "year": 2011,
+        "duration": "1 ч 52 мин",
+        "rating": "8.8",
+        "desc": "Пострадав в результате несчастного случая, богатый аристократ нанимает в помощники человека из бедного пригорода.",
+        "tags": [
+            "комедия",
+            "драма",
+            "юмор",
+            "дружба",
+            "реальная история"
+        ],
+        "gradient": "linear-gradient(135deg, #134e5e, #3a7bd5)"
+    },
+    {
+        "id": 5,
+        "itunesId": 1041566039,
+        "title": "Марсианин",
+        "enTitle": "The Martian",
+        "year": 2015,
+        "duration": "2 ч 24 мин",
+        "rating": "8.0",
+        "desc": "Астронавт остаётся один на Марсе после песчаной бури и вынужден проявить изобретательность, чтобы выжить и подать сигнал Земле.",
+        "tags": [
+            "космос",
+            "фантастика",
+            "наука",
+            "юмор",
+            "выживание"
+        ],
+        "gradient": "linear-gradient(135deg, #7c2d12, #ea580c)"
+    },
+    {
+        "id": 6,
+        "itunesId": 400763833,
+        "title": "Начало",
+        "enTitle": "Inception",
+        "year": 2010,
+        "duration": "2 ч 28 мин",
+        "rating": "8.8",
+        "desc": "Профессиональный вор, крадущий секреты из подсознания во время сна, получает задание внедрить идею в разум наследника корпорации.",
+        "tags": [
+            "фантастика",
+            "экшен",
+            "сюжетный поворот",
+            "психология",
+            "интрига"
+        ],
+        "gradient": "linear-gradient(135deg, #1e3a8a, #0284c7)"
+    },
+    {
+        "id": 7,
+        "itunesId": 250773156,
+        "title": "Престиж",
+        "enTitle": "The Prestige",
+        "year": 2006,
+        "duration": "2 ч 10 мин",
+        "rating": "8.5",
+        "desc": "Два фокусника-иллюзиониста в Лондоне конца XIX века вступают в одержимое соперничество, готовые на всё ради создания идеального трюка.",
+        "tags": [
+            "детектив",
+            "триллер",
+            "сюжетный поворот",
+            "интрига",
+            "драма"
+        ],
+        "gradient": "linear-gradient(135deg, #1f2937, #4b5563)"
+    },
+    {
+        "id": 8,
+        "itunesId": 1286327462,
+        "title": "Бегущий по лезвию 2049",
+        "enTitle": "Blade Runner 2049",
+        "year": 2017,
+        "duration": "2 ч 44 мин",
+        "rating": "8.0",
+        "desc": "Офицер полиции раскрывает давнюю тайну, способную погрузить остатки общества в хаос, и отправляется на поиски пропавшего Декарда.",
+        "tags": [
+            "киберпанк",
+            "фантастика",
+            "неон",
+            "атмосфера",
+            "антиутопия"
+        ],
+        "gradient": "linear-gradient(135deg, #c2410c, #be185d)"
+    },
+    {
+        "id": 9,
+        "itunesId": 1559661731,
+        "title": "Никто",
+        "enTitle": "Nobody",
+        "year": 2021,
+        "duration": "1 ч 32 мин",
+        "rating": "7.4",
+        "desc": "Обычный семьянин после ограбления своего дома вспоминает навыки прошлой опасной жизни и бросает вызов криминальному авторитету.",
+        "tags": [
+            "экшен",
+            "боевик",
+            "месть",
+            "динамика",
+            "юмор"
+        ],
+        "gradient": "linear-gradient(135deg, #373b44, #4286f4)"
+    },
+    {
+        "id": 10,
+        "itunesId": 1442147021,
+        "title": "Зелёная книга",
+        "enTitle": "Green Book",
+        "year": 2018,
+        "duration": "2 ч 10 мин",
+        "rating": "8.4",
+        "desc": "Вышибала из Бронкса становится водителем знаменитого джазового пианиста в турне по южным штатам Америки 1960-х годов.",
+        "tags": [
+            "драма",
+            "комедия",
+            "дружба",
+            "реальная история",
+            "атмосфера"
+        ],
+        "gradient": "linear-gradient(135deg, #065f46, #047857)"
+    },
+    {
+        "id": 11,
+        "itunesId": 367855699,
+        "title": "Остров проклятых",
+        "enTitle": "Shutter Island",
+        "year": 2009,
+        "duration": "2 ч 18 мин",
+        "rating": "8.5",
+        "desc": "Два судебных пристава отправляются на изолированный остров, чтобы расследовать исчезновение пациентки клиники.",
+        "tags": [
+            "триллер",
+            "детектив",
+            "сюжетный поворот",
+            "атмосфера",
+            "психология"
+        ],
+        "gradient": "linear-gradient(135deg, #141e30, #243b55)"
+    },
+    {
+        "id": 12,
+        "itunesId": 271469518,
+        "title": "Матрица",
+        "enTitle": "The Matrix",
+        "year": 1999,
+        "duration": "2 ч 16 мин",
+        "rating": "8.7",
+        "desc": "Хакер Нео узнаёт, что привычный мир — это виртуальная симуляция, созданная машинами, и присоединяется к сопротивлению.",
+        "tags": [
+            "киберпанк",
+            "фантастика",
+            "экшен",
+            "антиутопия",
+            "динамика"
+        ],
+        "gradient": "linear-gradient(135deg, #022c22, #15803d)"
+    }
+];
+
+        // Загружаем официальные постеры в оптимальном разрешении (600x600bb / 720p) через Apple iTunes API
+        // Одним быстрым пакетным запросом по точным ID + резервный поиск по названию
+        async function loadOfficialPosters() {
+            try {
+                const ids = movieDatabase.map(m => m.itunesId).join(",");
+                const res = await fetch(`https://itunes.apple.com/lookup?id=${ids}&country=us`);
+                const data = await res.json();
+                const byId = {};
+                if (data.results) {
+                    data.results.forEach(item => {
+                        if (item.trackId && item.artworkUrl100) {
+                            // Стандартный официальный размер 600x600bb (аналог ~720p, есть у 100% фильмов)
+                            byId[item.trackId] = item.artworkUrl100.replace("100x100bb", "600x600bb");
+                        }
+                    });
+                }
+
+                for (const movie of movieDatabase) {
+                    if (byId[movie.itunesId]) {
+                        movie.poster = byId[movie.itunesId];
+                    } else {
+                        // Резервный поиск по английскому названию, если ID не вернулся
+                        try {
+                            const q = encodeURIComponent(`${movie.enTitle} ${movie.year}`);
+                            const sRes = await fetch(`https://itunes.apple.com/search?term=${q}&media=movie&country=us&limit=1`);
+                            const sData = await sRes.json();
+                            if (sData.results && sData.results[0] && sData.results[0].artworkUrl100) {
+                                movie.poster = sData.results[0].artworkUrl100.replace("100x100bb", "600x600bb");
+                            }
+                        } catch (err) {}
+                    }
+                }
+            } catch (e) {
+                // Если офлайн — сработает красивый градиентный фон карточки без иконки битого файла
+            }
+            updateLoadedPostersInDOM();
+        }
+
+        function updateLoadedPostersInDOM() {
+            document.querySelectorAll(".poster-img[data-movie-id]").forEach(img => {
+                const id = Number(img.dataset.movieId);
+                const movie = movieDatabase.find(m => m.id === id);
+                if (movie && movie.poster && img.src !== movie.poster) {
+                    img.src = movie.poster;
+                }
+            });
+        }
+
+        const ratingConfig = {
+            1: { delta: -2, label: "Ужасно, зря потратил время", color: "#ef4444" },
+            2: { delta: -1, label: "Слабовато, не зашло", color: "#f97316" },
+            3: { delta: 0,  label: "Нормально, на один раз", color: "#eab308" },
+            4: { delta: 1,  label: "Отличный фильм, понравился", color: "#10b981" },
+            5: { delta: 2,  label: "Шедевр, в любимые!", color: "#3b82f6" }
+        };
+
+        const hiddenTagWeights = {};
+        const seenIds = new Set();
+        const savedMovies = [];
+        let ratedCount = 0;
+        let lockedCurrentId = null;
+        let lockedNextId = null;
+
+        const cardStack = document.getElementById("card-stack");
+        const watchlistCount = document.getElementById("watchlist-count");
+        const statusPill = document.getElementById("status-pill");
+        const statusText = document.getElementById("status-text");
+        const ratingPreview = document.getElementById("rating-preview");
+        const modalBackdrop = document.getElementById("modal-backdrop");
+        const savedListEl = document.getElementById("saved-list");
+        const rateCircles = document.querySelectorAll(".rate-circle");
+
+        function computeMovieRelevance(movie) {
+            let score = 0;
+            movie.tags.forEach(tag => {
+                score += (hiddenTagWeights[tag] || 0);
+            });
+            return score;
+        }
+
+        function getOrderedQueue() {
+            const remaining = movieDatabase.filter(m => !seenIds.has(m.id));
+            if (remaining.length === 0) {
+                lockedCurrentId = null;
+                lockedNextId = null;
+                return [];
+            }
+
+            if (!lockedCurrentId || !remaining.some(m => m.id === lockedCurrentId)) {
+                lockedCurrentId = lockedNextId && remaining.some(m => m.id === lockedNextId)
+                    ? lockedNextId
+                    : remaining[0].id;
+                lockedNextId = null;
+            }
+
+            const currentMovie = remaining.find(m => m.id === lockedCurrentId);
+            const rest = remaining.filter(m => m.id !== lockedCurrentId);
+
+            if (ratedCount > 0) {
+                rest.sort((a, b) => computeMovieRelevance(b) - computeMovieRelevance(a));
+            }
+
+            if (lockedNextId && rest.some(m => m.id === lockedNextId)) {
+                const nextMovie = rest.find(m => m.id === lockedNextId);
+                const tail = rest.filter(m => m.id !== lockedNextId);
+                return [currentMovie, nextMovie, ...tail];
+            } else {
+                if (rest.length > 0) {
+                    lockedNextId = rest[0].id;
+                } else {
+                    lockedNextId = null;
+                }
+                return [currentMovie, ...rest];
+            }
+        }
+
+        function updateStatusBanner() {
+            if (ratedCount === 0) {
+                statusPill.classList.remove("tuned");
+                statusText.textContent = "Оцени просмотренный фильм, чтобы настроить ленту";
+            } else if (ratedCount < 3) {
+                statusPill.classList.add("tuned");
+                statusText.textContent = "Анализируем твои оценки и подбираем похожие...";
+            } else {
+                statusPill.classList.add("tuned");
+                statusText.textContent = "Лента настроена по твоим любимым фильмам";
+            }
+        }
+
+        function highlightCircle(score) {
+            rateCircles.forEach(btn => {
+                btn.classList.toggle("active", Number(btn.dataset.score) === score);
+            });
+            if (score && ratingConfig[score]) {
+                ratingPreview.textContent = ratingConfig[score].label;
+                ratingPreview.style.color = ratingConfig[score].color;
+            } else {
+                ratingPreview.textContent = "Как тебе этот фильм?";
+                ratingPreview.style.color = "var(--text-muted)";
+            }
+        }
+
+        function renderCards() {
+            cardStack.innerHTML = "";
+            highlightCircle(null);
+            const queue = getOrderedQueue();
+
+            if (queue.length === 0) {
+                cardStack.innerHTML = `
+                    <div class="empty-state">
+                        <div style="font-size: 44px;">🎬</div>
+                        <h3>Оценка завершена</h3>
+                        <p style="font-size: 14px; color: var(--text-muted); line-height: 1.5;">
+                            Ты оценил все фильмы из базы. Твои любимые картины сохранены в профиле.
+                        </p>
+                        <button class="primary-btn" onclick="openWatchlistModal()">Понравившиеся (${savedMovies.length})</button>
+                        <button class="secondary-btn" onclick="resetApp()">Пройти заново</button>
+                    </div>
+                `;
+                return;
+            }
+
+            const visibleSlice = queue.slice(0, 2);
+
+            for (let i = visibleSlice.length - 1; i >= 0; i--) {
+                const movie = visibleSlice[i];
+                const isTop = i === 0;
+                const card = document.createElement("div");
+                card.className = "movie-card";
+                if (!isTop) {
+                    card.style.transform = "scale(0.95) translateY(14px)";
+                    card.style.opacity = "0.55";
+                }
+
+                const relScore = computeMovieRelevance(movie);
+                const showRecBadge = ratedCount > 0 && relScore >= 2;
+
+                card.innerHTML = `
+                    <div class="poster-fallback" style="background: ${movie.gradient};">
+                        ${movie.title.slice(0, 2).toUpperCase()}
+                    </div>
+                    <img
+                        class="poster-img ${movie.poster ? "loaded" : ""}"
+                        data-movie-id="${movie.id}"
+                        src="${movie.poster || ""}"
+                        alt=""
+                        onload="this.classList.add('loaded')"
+                        onerror="this.style.display='none'"
+                    >
+                    ${showRecBadge ? `<div class="match-pill">✦ Похоже на ваши любимые</div>` : ""}
+                    <div class="rating-stamp"></div>
+                    <div class="card-overlay">
+                        <div class="movie-meta">
+                            <span>★ ${movie.rating}</span>
+                            <span>•</span>
+                            <span>${movie.year}</span>
+                            <span class="movie-duration">• ${movie.duration}</span>
+                        </div>
+                        <div class="movie-title">${movie.title}</div>
+                        <div class="movie-desc">${movie.desc}</div>
+                    </div>
+                `;
+
+                if (isTop) {
+                    setupDrag(card, movie);
+                }
+                cardStack.appendChild(card);
+            }
+        }
+
+        function getScoreFromDrag(dx, dy) {
+            if (dy < -85 && Math.abs(dx) < 85) return 3;
+            if (dx <= -145) return 1;
+            if (dx < -45) return 2;
+            if (dx >= 145) return 5;
+            if (dx > 45) return 4;
+            return null;
+        }
+
+        function updateCardStamp(stampEl, score, progress) {
+            if (!score) {
+                stampEl.style.opacity = 0;
+                return;
+            }
+            const cfg = ratingConfig[score];
+            let dotsHtml = "";
+            for (let i = 1; i <= 5; i++) {
+                dotsHtml += `<span class="stamp-dot ${i <= score ? "filled" : ""}"></span>`;
+            }
+            stampEl.innerHTML = dotsHtml;
+            stampEl.style.color = cfg.color;
+            stampEl.style.borderColor = cfg.color;
+            stampEl.style.opacity = Math.min(progress, 1);
+        }
+
+        function setupDrag(card, movie) {
+            let startX = 0;
+            let startY = 0;
+            let currentX = 0;
+            let currentY = 0;
+            let isDragging = false;
+
+            const stamp = card.querySelector(".rating-stamp");
+
+            const onPointerDown = (e) => {
+                isDragging = true;
+                startX = e.clientX;
+                startY = e.clientY;
+                card.classList.add("dragging");
+                card.setPointerCapture(e.pointerId);
+            };
+
+            const onPointerMove = (e) => {
+                if (!isDragging) return;
+                currentX = e.clientX - startX;
+                currentY = e.clientY - startY;
+                const rotate = currentX * 0.055;
+                card.style.transform = `translate(${currentX}px, ${currentY * 0.4}px) rotate(${rotate}deg)`;
+
+                const detectedScore = getScoreFromDrag(currentX, currentY);
+                const distance = Math.max(Math.abs(currentX), Math.abs(currentY));
+                updateCardStamp(stamp, detectedScore, distance / 95);
+                highlightCircle(detectedScore);
+            };
+
+            const onPointerUp = () => {
+                if (!isDragging) return;
+                isDragging = false;
+                card.classList.remove("dragging");
+
+                const finalScore = getScoreFromDrag(currentX, currentY);
+                if (finalScore) {
+                    applyRating(card, movie, finalScore);
+                } else {
+                    card.style.transform = "";
+                    stamp.style.opacity = 0;
+                    highlightCircle(null);
+                }
+            };
+
+            card.addEventListener("pointerdown", onPointerDown);
+            card.addEventListener("pointermove", onPointerMove);
+            card.addEventListener("pointerup", onPointerUp);
+        }
+
+        function applyRating(card, movie, score) {
+            const cfg = ratingConfig[score];
+            const stamp = card.querySelector(".rating-stamp");
+            updateCardStamp(stamp, score, 1);
+            highlightCircle(score);
+
+            const backCard = cardStack.children.length > 1 ? cardStack.firstElementChild : null;
+            if (backCard) {
+                backCard.style.transform = "scale(1) translateY(0)";
+                backCard.style.opacity = "1";
+            }
+
+            if (score === 3) {
+                card.style.transform = "translateY(-520px) scale(0.95)";
+            } else if (score <= 2) {
+                const dist = score === 1 ? -560 : -480;
+                card.style.transform = `translateX(${dist}px) rotate(-22deg)`;
+            } else {
+                const dist = score === 5 ? 560 : 480;
+                card.style.transform = `translateX(${dist}px) rotate(22deg)`;
+            }
+            card.style.opacity = "0";
+
+            movie.tags.forEach(tag => {
+                hiddenTagWeights[tag] = (hiddenTagWeights[tag] || 0) + cfg.delta;
+            });
+
+            seenIds.add(movie.id);
+            ratedCount++;
+
+            lockedCurrentId = lockedNextId;
+            lockedNextId = null;
+
+            if (score >= 4) {
+                savedMovies.push({ ...movie, userScore: score });
+                watchlistCount.textContent = savedMovies.length;
+            }
+
+            updateStatusBanner();
+
+            setTimeout(() => {
+                renderCards();
+            }, 260);
+        }
+
+        function triggerRatingByScore(score) {
+            const queue = getOrderedQueue();
+            if (queue.length === 0) return;
+            const topCard = cardStack.lastElementChild;
+            const movie = queue[0];
+            applyRating(topCard, movie, score);
+        }
+
+        function openWatchlistModal() {
+            if (savedMovies.length === 0) {
+                savedListEl.innerHTML = `<p style="color: var(--text-muted); font-size: 14px; text-align: center; padding: 20px 0;">Здесь появятся просмотренные фильмы, которые тебе понравились.</p>`;
+            } else {
+                const sortedSaved = [...savedMovies].sort((a, b) => b.userScore - a.userScore);
+                savedListEl.innerHTML = sortedSaved.map(m => {
+                    const liveMovie = movieDatabase.find(item => item.id === m.id) || m;
+                    let dots = "";
+                    for (let i = 1; i <= 5; i++) {
+                        dots += `<span class="mini-dot ${i <= m.userScore ? "on s" + m.userScore : ""}"></span>`;
+                    }
+                    return `
+                        <div class="saved-item">
+                            <div class="saved-left">
+                                ${liveMovie.poster ? `<img class="saved-thumb" src="${liveMovie.poster}" alt="" onerror="this.style.display='none'">` : ""}
+                                <div>
+                                    <h4>${m.title}</h4>
+                                    <span>★ ${m.rating} • ${m.year} • ${m.duration}</span>
+                                </div>
+                            </div>
+                            <div class="mini-dots">${dots}</div>
+                        </div>
+                    `;
+                }).join("");
+            }
+            modalBackdrop.classList.add("open");
+        }
+
+        function resetApp() {
+            seenIds.clear();
+            savedMovies.length = 0;
+            ratedCount = 0;
+            lockedCurrentId = null;
+            lockedNextId = null;
+            for (let key in hiddenTagWeights) delete hiddenTagWeights[key];
+            watchlistCount.textContent = "0";
+            modalBackdrop.classList.remove("open");
+            updateStatusBanner();
+            renderCards();
+        }
+
+        rateCircles.forEach(btn => {
+            const score = Number(btn.dataset.score);
+            btn.addEventListener("mouseenter", () => highlightCircle(score));
+            btn.addEventListener("mouseleave", () => highlightCircle(null));
+            btn.addEventListener("click", () => triggerRatingByScore(score));
+        });
+
+        document.getElementById("open-watchlist").addEventListener("click", openWatchlistModal);
+        document.getElementById("close-modal").addEventListener("click", () => modalBackdrop.classList.remove("open"));
+        modalBackdrop.addEventListener("click", (e) => {
+            if (e.target === modalBackdrop) modalBackdrop.classList.remove("open");
+        });
+
+        document.addEventListener("keydown", (e) => {
+            if (["1", "2", "3", "4", "5"].includes(e.key)) {
+                triggerRatingByScore(Number(e.key));
+            }
+        });
+
+        updateStatusBanner();
+        renderCards();
+        loadOfficialPosters();
+    </script>
+</body>
+</html>

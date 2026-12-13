@@ -743,6 +743,126 @@
             font-weight: 700;
             letter-spacing: 0.2px;
         }
+
+        /* ===== Auth & Profile ===== */
+        .auth-btn {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            border: none;
+            color: white;
+            padding: 8px 16px;
+            border-radius: 12px;
+            font-size: 14px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: opacity 0.2s ease, transform 0.15s ease;
+        }
+        .auth-btn:hover { opacity: 0.9; }
+        .auth-btn:active { transform: scale(0.97); }
+
+        .user-chip {
+            display: none;
+            align-items: center;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            padding: 5px 12px 5px 5px;
+            border-radius: 999px;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+        .user-chip:hover { background: rgba(255, 255, 255, 0.14); }
+        .user-chip.visible { display: flex; }
+
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            object-fit: cover;
+            background: #2a2f3d;
+        }
+        .user-name {
+            font-size: 13.5px;
+            font-weight: 600;
+            max-width: 110px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .profile-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            padding: 8px 0 16px;
+        }
+        .stat-card {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            padding: 16px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 26px;
+            font-weight: 800;
+            color: #fff;
+            line-height: 1.1;
+        }
+        .stat-label {
+            font-size: 12.5px;
+            color: var(--text-muted);
+            margin-top: 4px;
+        }
+        .profile-header-row {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 8px 0 18px;
+        }
+        .profile-big-avatar {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 3px solid rgba(139, 92, 246, 0.5);
+            background: #2a2f3d;
+        }
+        .profile-info h3 {
+            font-size: 20px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+        .profile-info p {
+            font-size: 13.5px;
+            color: var(--text-muted);
+        }
+        .logout-btn {
+            width: 100%;
+            margin-top: 8px;
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            color: #fca5a5;
+            padding: 12px;
+            border-radius: 14px;
+            font-size: 14.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+        .logout-btn:hover {
+            background: rgba(239, 68, 68, 0.22);
+        }
+        .auth-note {
+            font-size: 13px;
+            color: var(--text-muted);
+            text-align: center;
+            padding: 8px 12px 0;
+            line-height: 1.45;
+        }
+
     </style>
 </head>
 <body>
@@ -761,6 +881,11 @@
                 <span>Оценённые</span>
                 <span class="watchlist-count" id="watchlist-count">0</span>
             </button>
+            <button class="auth-btn" id="btn-login">Войти</button>
+            <div class="user-chip" id="user-chip" title="Профиль">
+                <img class="user-avatar" id="user-avatar" src="" alt="">
+                <span class="user-name" id="user-name">Гость</span>
+            </div>
         </div>
     </header>
 
@@ -806,6 +931,51 @@
             </div>
         </div>
     </div>
+
+    <!-- Модальное окно профиля -->
+    <div class="modal-backdrop" id="profile-backdrop">
+        <div class="modal-box">
+            <div class="modal-header">
+                <h3>Профиль</h3>
+                <button class="close-modal" id="close-profile">✕</button>
+            </div>
+            <div class="saved-list" style="padding-top: 8px;">
+                <div class="profile-header-row">
+                    <img class="profile-big-avatar" id="profile-avatar" src="" alt="">
+                    <div class="profile-info">
+                        <h3 id="profile-name">—</h3>
+                        <p id="profile-email">—</p>
+                    </div>
+                </div>
+                <div class="profile-stats">
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-rated">0</div>
+                        <div class="stat-label">Оценено</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-towatch">0</div>
+                        <div class="stat-label">Посмотрю</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-avg">—</div>
+                        <div class="stat-label">Средняя оценка</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value" id="stat-liked">0</div>
+                        <div class="stat-label">Понравилось (4–5)</div>
+                    </div>
+                </div>
+                <p class="auth-note">Твои оценки и списки синхронизируются между устройствами.</p>
+                <button class="logout-btn" id="btn-logout">Выйти из аккаунта</button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js"></script>
 
     <script>
         const movieDatabase = [
@@ -1536,11 +1706,28 @@
         let lockedCurrentId = null;
         let lockedNextId = null;
         let isAnimatingCard = false;
+        let currentUser = null; // firebase user
 
-        // ========== localStorage ==========
+        // ========== Firebase ==========
+        const firebaseConfig = {
+            apiKey: "AIzaSyAfSX5prU-ZolU7N9wm05efu-gv2HD_2jI",
+            authDomain: "kinoflow-c767b.firebaseapp.com",
+            projectId: "kinoflow-c767b",
+            storageBucket: "kinoflow-c767b.firebasestorage.app",
+            messagingSenderId: "817410107444",
+            appId: "1:817410107444:web:13176354b076c7bf284261",
+            measurementId: "G-Z8BWGCCD6M"
+        };
+
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+        const db = firebase.firestore();
+
+        // ========== localStorage + Cloud ==========
         const STORAGE_KEY = "kinoflow_state_v1";
 
         function saveState() {
+            // всегда сохраняем локально (офлайн-бэкап)
             try {
                 const data = {
                     seenIds: Array.from(seenIds),
@@ -1549,7 +1736,29 @@
                 };
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
             } catch (e) {
-                console.warn("Не удалось сохранить состояние:", e);
+                console.warn("localStorage save failed:", e);
+            }
+
+            // если пользователь вошёл — пишем в облако
+            if (currentUser) {
+                saveToCloud();
+            }
+        }
+
+        async function saveToCloud() {
+            if (!currentUser) return;
+            try {
+                await db.collection("users").doc(currentUser.uid).set({
+                    displayName: currentUser.displayName || "",
+                    email: currentUser.email || "",
+                    photoURL: currentUser.photoURL || "",
+                    seenIds: Array.from(seenIds),
+                    ratedMovies: ratedMovies,
+                    toWatchMovies: toWatchMovies,
+                    updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+                }, { merge: true });
+            } catch (e) {
+                console.warn("Cloud save failed:", e);
             }
         }
 
@@ -1557,33 +1766,134 @@
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
                 if (!raw) return false;
-
                 const data = JSON.parse(raw);
                 if (!data || typeof data !== "object") return false;
-
                 seenIds = new Set(Array.isArray(data.seenIds) ? data.seenIds : []);
                 ratedMovies = Array.isArray(data.ratedMovies) ? data.ratedMovies : [];
                 toWatchMovies = Array.isArray(data.toWatchMovies) ? data.toWatchMovies : [];
-
-                // Обновляем счётчики
                 watchlistCount.textContent = ratedMovies.length;
                 towatchCount.textContent = toWatchMovies.length;
-
-                // Пересчитываем веса тегов на основе сохранённых оценок
                 recalculateAllTagWeights();
                 return true;
             } catch (e) {
-                console.warn("Не удалось загрузить состояние:", e);
+                console.warn("localStorage load failed:", e);
+                return false;
+            }
+        }
+
+        async function loadFromCloud() {
+            if (!currentUser) return false;
+            try {
+                const doc = await db.collection("users").doc(currentUser.uid).get();
+                if (!doc.exists) {
+                    // первый вход — создаём документ и заливаем локальные данные
+                    await saveToCloud();
+                    return false;
+                }
+                const data = doc.data();
+                seenIds = new Set(Array.isArray(data.seenIds) ? data.seenIds : []);
+                ratedMovies = Array.isArray(data.ratedMovies) ? data.ratedMovies : [];
+                toWatchMovies = Array.isArray(data.toWatchMovies) ? data.toWatchMovies : [];
+                watchlistCount.textContent = ratedMovies.length;
+                towatchCount.textContent = toWatchMovies.length;
+                recalculateAllTagWeights();
+                // синхронизируем локальный бэкап
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                        seenIds: Array.from(seenIds),
+                        ratedMovies,
+                        toWatchMovies
+                    }));
+                } catch (e) {}
+                return true;
+            } catch (e) {
+                console.warn("Cloud load failed:", e);
                 return false;
             }
         }
 
         function clearState() {
-            try {
-                localStorage.removeItem(STORAGE_KEY);
-            } catch (e) {}
+            try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
         }
-        // ==================================
+
+        // ========== Auth UI ==========
+        const btnLogin = document.getElementById("btn-login");
+        const userChip = document.getElementById("user-chip");
+        const userAvatar = document.getElementById("user-avatar");
+        const userName = document.getElementById("user-name");
+        const profileBackdrop = document.getElementById("profile-backdrop");
+
+        function updateAuthUI(user) {
+            if (user) {
+                btnLogin.style.display = "none";
+                userChip.classList.add("visible");
+                userAvatar.src = user.photoURL || "";
+                userName.textContent = user.displayName || user.email || "Пользователь";
+            } else {
+                btnLogin.style.display = "flex";
+                userChip.classList.remove("visible");
+            }
+        }
+
+        function openProfileModal() {
+            if (!currentUser) return;
+            document.getElementById("profile-avatar").src = currentUser.photoURL || "";
+            document.getElementById("profile-name").textContent = currentUser.displayName || "Пользователь";
+            document.getElementById("profile-email").textContent = currentUser.email || "";
+
+            const rated = ratedMovies.length;
+            const towatch = toWatchMovies.length;
+            const liked = ratedMovies.filter(m => m.userScore >= 4).length;
+            let avg = "—";
+            if (rated > 0) {
+                const sum = ratedMovies.reduce((a, m) => a + (m.userScore || 0), 0);
+                avg = (sum / rated).toFixed(1);
+            }
+            document.getElementById("stat-rated").textContent = rated;
+            document.getElementById("stat-towatch").textContent = towatch;
+            document.getElementById("stat-avg").textContent = avg;
+            document.getElementById("stat-liked").textContent = liked;
+
+            profileBackdrop.classList.add("open");
+        }
+
+        async function loginWithGoogle() {
+            const provider = new firebase.auth.GoogleAuthProvider();
+            try {
+                await auth.signInWithPopup(provider);
+            } catch (e) {
+                console.error("Login error:", e);
+                alert("Не удалось войти: " + (e.message || e));
+            }
+        }
+
+        async function logout() {
+            try {
+                await auth.signOut();
+                profileBackdrop.classList.remove("open");
+            } catch (e) {
+                console.error("Logout error:", e);
+            }
+        }
+
+        // слушаем состояние авторизации
+        auth.onAuthStateChanged(async (user) => {
+            currentUser = user;
+            updateAuthUI(user);
+
+            if (user) {
+                // загружаем данные из облака (приоритетнее локальных)
+                const loaded = await loadFromCloud();
+                updateStatusBanner();
+                renderCards();
+                if (loaded) {
+                    // небольшой индикатор, что данные подтянулись
+                    statusText.textContent = "Данные синхронизированы";
+                    setTimeout(() => updateStatusBanner(), 1800);
+                }
+            }
+        });
+
 
         const cardStack = document.getElementById("card-stack");
         const watchlistCount = document.getElementById("watchlist-count");
@@ -2022,8 +2332,13 @@
             hiddenTagWeights = {};
             watchlistCount.textContent = "0";
             towatchCount.textContent = "0";
-            clearState();                       // очищаем localStorage
+            clearState();
+            // если вошёл — очищаем и в облаке
+            if (currentUser) {
+                saveToCloud();
+            }
             modalBackdrop.classList.remove("open");
+            profileBackdrop.classList.remove("open");
             updateStatusBanner();
             renderCards();
         }
@@ -2044,13 +2359,22 @@
             if (e.target === modalBackdrop) modalBackdrop.classList.remove("open");
         });
 
+        // Auth & profile
+        btnLogin.addEventListener("click", loginWithGoogle);
+        userChip.addEventListener("click", openProfileModal);
+        document.getElementById("btn-logout").addEventListener("click", logout);
+        document.getElementById("close-profile").addEventListener("click", () => profileBackdrop.classList.remove("open"));
+        profileBackdrop.addEventListener("click", (e) => {
+            if (e.target === profileBackdrop) profileBackdrop.classList.remove("open");
+        });
+
         document.addEventListener("keydown", (e) => {
             if (["1", "2", "3", "4", "5"].includes(e.key)) {
                 triggerRatingByScore(Number(e.key));
             }
         });
 
-        // Загружаем сохранённое состояние (оценки, "Посмотрю", просмотренные)
+        // Локальный бэкап сразу, облако подтянется через onAuthStateChanged
         loadState();
         updateStatusBanner();
         renderCards();

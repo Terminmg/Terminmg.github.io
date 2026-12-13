@@ -776,6 +776,98 @@
             background: rgba(239, 68, 68, 0.22);
         }
 
+        .search-input {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.06);
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            border-radius: 14px;
+            padding: 14px 16px;
+            font-size: 16px;
+            color: #fff;
+            outline: none;
+            transition: border-color 0.2s ease;
+        }
+        .search-input:focus {
+            border-color: rgba(139, 92, 246, 0.7);
+        }
+        .search-input::placeholder {
+            color: #6b7280;
+        }
+        .search-hint {
+            font-size: 12.5px;
+            color: var(--text-muted);
+            margin-top: 10px;
+            margin-bottom: 4px;
+        }
+        .search-result-item {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 15px;
+            padding: 12px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .search-result-top {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .search-result-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            align-items: center;
+        }
+        .search-rate-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.05);
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 800;
+            color: #fff;
+            transition: transform 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+        }
+        .search-rate-btn:hover { transform: scale(1.12); }
+        .search-rate-btn.s1 { border-color: #ef4444; color: #ef4444; }
+        .search-rate-btn.s2 { border-color: #f97316; color: #f97316; }
+        .search-rate-btn.s3 { border-color: #eab308; color: #eab308; }
+        .search-rate-btn.s4 { border-color: #10b981; color: #10b981; }
+        .search-rate-btn.s5 { border-color: #3b82f6; color: #3b82f6; }
+        .search-rate-btn.active-score {
+            color: #fff !important;
+        }
+        .search-rate-btn.active-score.s1 { background: #ef4444; }
+        .search-rate-btn.active-score.s2 { background: #f97316; }
+        .search-rate-btn.active-score.s3 { background: #eab308; color: #111 !important; }
+        .search-rate-btn.active-score.s4 { background: #10b981; }
+        .search-rate-btn.active-score.s5 { background: #3b82f6; }
+        .search-towatch-mini {
+            margin-left: auto;
+            background: rgba(139, 92, 246, 0.18);
+            border: 1px solid rgba(139, 92, 246, 0.4);
+            color: #ddd6fe;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 6px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+        .search-status-badge {
+            font-size: 11.5px;
+            font-weight: 700;
+            padding: 3px 8px;
+            border-radius: 999px;
+            background: rgba(255,255,255,0.08);
+            color: var(--text-muted);
+        }
+        @media (max-width: 520px) {
+            .search-btn-label { display: none; }
+        }
+
         /* ===== Auth & Profile ===== */
         .auth-btn {
             background: linear-gradient(135deg, #6366f1, #8b5cf6);
@@ -1015,6 +1107,10 @@
             <span class="logo-badge">SMART</span>
         </div>
         <div class="header-actions">
+            <button class="watchlist-btn" id="open-search" title="Найти фильм">
+                <span>🔍</span>
+                <span class="search-btn-label">Поиск</span>
+            </button>
             <button class="watchlist-btn" id="open-towatch">
                 <span>Посмотрю</span>
                 <span class="watchlist-count towatch" id="towatch-count">0</span>
@@ -1135,6 +1231,28 @@
         </div>
     </div>
 
+    <!-- Поиск фильмов -->
+    <div class="modal-backdrop" id="search-backdrop">
+        <div class="modal-box" style="max-height: 88dvh;">
+            <div class="modal-header">
+                <h3>Найти фильм</h3>
+                <button class="close-modal" id="close-search">✕</button>
+            </div>
+            <div style="padding: 12px 26px 0;">
+                <input
+                    type="search"
+                    id="search-input"
+                    class="search-input"
+                    placeholder="Название фильма..."
+                    autocomplete="off"
+                >
+                <p class="search-hint">Найди уже просмотренный фильм и поставь оценку — лента подстроится</p>
+            </div>
+            <div class="saved-list" id="search-results">
+                <p class="profile-empty">Начни вводить название</p>
+            </div>
+        </div>
+    </div>
 
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -2075,6 +2193,150 @@
             openToWatchModal();
         }
 
+        // ========== Поиск ==========
+        const searchBackdrop = document.getElementById("search-backdrop");
+        const searchInput = document.getElementById("search-input");
+        const searchResultsEl = document.getElementById("search-results");
+        let searchTimer = null;
+
+        function openSearchModal() {
+            searchBackdrop.classList.add("open");
+            searchInput.value = "";
+            searchResultsEl.innerHTML = `<p class="profile-empty">Начни вводить название</p>`;
+            setTimeout(() => searchInput.focus(), 50);
+        }
+
+        function closeSearchModal() {
+            searchBackdrop.classList.remove("open");
+        }
+
+        function getExistingScore(movieId) {
+            const r = ratedMovies.find(m => m.id === movieId);
+            return r ? r.userScore : null;
+        }
+
+        function rateMovieFromSearch(movieId, score) {
+            const movie = movieDatabase.find(m => m.id === movieId);
+            if (!movie) return;
+
+            // убрать из toWatch если был
+            const twIdx = toWatchMovies.findIndex(m => m.id === movieId);
+            if (twIdx !== -1) toWatchMovies.splice(twIdx, 1);
+
+            const existing = ratedMovies.find(m => m.id === movieId);
+            if (existing) {
+                existing.userScore = score;
+            } else {
+                ratedMovies.unshift({ ...movie, userScore: score });
+                seenIds.add(movieId);
+            }
+
+            watchlistCount.textContent = ratedMovies.length;
+            towatchCount.textContent = toWatchMovies.length;
+            recalculateAllTagWeights();
+            saveState();
+            updateStatusBanner();
+            renderCards();
+            renderSearchResults(searchInput.value.trim());
+        }
+
+        function addToWatchFromSearch(movieId) {
+            const movie = movieDatabase.find(m => m.id === movieId);
+            if (!movie) return;
+            if (ratedMovies.some(m => m.id === movieId)) return;
+            if (toWatchMovies.some(m => m.id === movieId)) return;
+
+            toWatchMovies.push({ ...movie });
+            seenIds.add(movieId);
+            towatchCount.textContent = toWatchMovies.length;
+            saveState();
+            renderCards();
+            renderSearchResults(searchInput.value.trim());
+        }
+
+        function renderSearchResults(query) {
+            const q = query.toLowerCase().trim();
+            if (!q) {
+                searchResultsEl.innerHTML = `<p class="profile-empty">Начни вводить название</p>`;
+                return;
+            }
+            if (movieDatabase.length === 0) {
+                searchResultsEl.innerHTML = `<p class="profile-empty">Фильмы ещё загружаются...</p>`;
+                return;
+            }
+
+            const matches = movieDatabase.filter(m =>
+                (m.title && m.title.toLowerCase().includes(q)) ||
+                (m.enTitle && m.enTitle.toLowerCase().includes(q))
+            ).slice(0, 30);
+
+            if (matches.length === 0) {
+                searchResultsEl.innerHTML = `<p class="profile-empty">Ничего не найдено по запросу «${query}»</p>`;
+                return;
+            }
+
+            searchResultsEl.innerHTML = matches.map(m => {
+                const score = getExistingScore(m.id);
+                const inToWatch = toWatchMovies.some(t => t.id === m.id);
+                let rateBtns = "";
+                for (let i = 1; i <= 5; i++) {
+                    const active = score === i ? "active-score" : "";
+                    rateBtns += `<button class="search-rate-btn s${i} ${active}" title="${ratingConfig[i].label}" onclick="rateMovieFromSearch(${m.id}, ${i})">${i}</button>`;
+                }
+                let badge = "";
+                if (score) {
+                    const cfg = ratingConfig[score];
+                    badge = `<span class="search-status-badge" style="color:${cfg.color};border:1px solid ${cfg.color}55;">${cfg.short}</span>`;
+                } else if (inToWatch) {
+                    badge = `<span class="search-status-badge" style="color:#ddd6fe;">В «Посмотрю»</span>`;
+                }
+
+                return `
+                    <div class="search-result-item">
+                        <div class="search-result-top">
+                            ${m.poster ? `<img class="saved-thumb" src="${m.poster}" alt="" onerror="this.style.display='none'">` : ""}
+                            <div style="min-width:0;flex:1;">
+                                <h4 style="font-size:15px;margin-bottom:3px;">${m.title}</h4>
+                                <span style="font-size:12.5px;color:var(--text-muted);">★ ${m.rating} · ${m.year}</span>
+                            </div>
+                            ${badge}
+                        </div>
+                        <div class="search-result-actions">
+                            ${rateBtns}
+                            ${!score && !inToWatch ? `<button class="search-towatch-mini" onclick="addToWatchFromSearch(${m.id})">+ Посмотрю</button>` : ""}
+                        </div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        async function searchTmdbAndMerge(query) {
+            // дополнительно ищем на TMDB, если в локальной базе мало результатов
+            try {
+                const data = await fetchTmdbPage("/search/movie", 1, `&query=${encodeURIComponent(query)}`);
+                if (!data || !data.results) return;
+                let added = 0;
+                for (const m of data.results) {
+                    if (!m.id || !m.poster_path) continue;
+                    if (movieDatabase.some(x => x.id === m.id)) continue;
+                    movieDatabase.push(mapTmdbMovie(m, movieDatabase.length));
+                    added++;
+                }
+                if (added > 0) renderSearchResults(query);
+            } catch (e) {
+                console.warn("TMDB search failed", e);
+            }
+        }
+
+        function onSearchInput() {
+            const q = searchInput.value.trim();
+            clearTimeout(searchTimer);
+            renderSearchResults(q);
+            if (q.length >= 2) {
+                searchTimer = setTimeout(() => searchTmdbAndMerge(q), 400);
+            }
+        }
+
         function openRatedModal() {
             modalTitle.textContent = "Оценённые фильмы";
             if (ratedMovies.length === 0) {
@@ -2173,6 +2435,17 @@
         document.getElementById("close-modal").addEventListener("click", () => modalBackdrop.classList.remove("open"));
         modalBackdrop.addEventListener("click", (e) => {
             if (e.target === modalBackdrop) modalBackdrop.classList.remove("open");
+        });
+
+        // Поиск
+        document.getElementById("open-search").addEventListener("click", openSearchModal);
+        document.getElementById("close-search").addEventListener("click", closeSearchModal);
+        searchBackdrop.addEventListener("click", (e) => {
+            if (e.target === searchBackdrop) closeSearchModal();
+        });
+        searchInput.addEventListener("input", onSearchInput);
+        searchInput.addEventListener("keydown", (e) => {
+            if (e.key === "Escape") closeSearchModal();
         });
 
         // Auth & profile

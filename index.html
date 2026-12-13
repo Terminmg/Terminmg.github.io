@@ -744,6 +744,38 @@
             letter-spacing: 0.2px;
         }
 
+        .remove-rating-btn {
+            margin-top: 4px;
+            background: none;
+            border: none;
+            color: #f87171;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 2px 4px;
+            opacity: 0.75;
+            transition: opacity 0.15s ease;
+        }
+        .remove-rating-btn:hover {
+            opacity: 1;
+            text-decoration: underline;
+        }
+
+        .remove-towatch-btn {
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.3);
+            color: #fca5a5;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 5px 10px;
+            border-radius: 999px;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+        .remove-towatch-btn:hover {
+            background: rgba(239, 68, 68, 0.22);
+        }
+
         /* ===== Auth & Profile ===== */
         .auth-btn {
             background: linear-gradient(135deg, #6366f1, #8b5cf6);
@@ -2015,6 +2047,34 @@
             openRatedModal();
         }
 
+        function removeMovieRating(movieId) {
+            const idx = ratedMovies.findIndex(m => m.id === movieId);
+            if (idx === -1) return;
+
+            ratedMovies.splice(idx, 1);
+            seenIds.delete(movieId); // фильм снова может появиться в ленте
+
+            watchlistCount.textContent = ratedMovies.length;
+            recalculateAllTagWeights();
+            saveState();
+            updateStatusBanner();
+            renderCards();
+            openRatedModal();
+        }
+
+        function removeFromToWatch(movieId) {
+            const idx = toWatchMovies.findIndex(m => m.id === movieId);
+            if (idx === -1) return;
+
+            toWatchMovies.splice(idx, 1);
+            seenIds.delete(movieId);
+
+            towatchCount.textContent = toWatchMovies.length;
+            saveState();
+            renderCards();
+            openToWatchModal();
+        }
+
         function openRatedModal() {
             modalTitle.textContent = "Оценённые фильмы";
             if (ratedMovies.length === 0) {
@@ -2022,12 +2082,12 @@
                 savedListEl.innerHTML = `<p style="color: var(--text-muted); font-size: 15px; text-align: center; padding: 24px 0;">Здесь появятся все фильмы, которым ты поставил оценку.</p>`;
             } else {
                 modalSubtitle.style.display = "block";
+                modalSubtitle.textContent = "Кружочки — сменить оценку · «Убрать» — удалить оценку (фильм вернётся в ленту)";
                 savedListEl.innerHTML = ratedMovies.map(m => {
                     const liveMovie = movieDatabase.find(item => item.id === m.id) || m;
-                    const cfg = ratingConfig[m.userScore];
+                    const cfg = ratingConfig[m.userScore] || { short: "—", color: "#9ca3af" };
                     let dots = "";
                     for (let i = 1; i <= 5; i++) {
-                        // Подсвечиваем только выбранную оценку
                         const isActive = i === m.userScore;
                         dots += `<button class="edit-dot-btn ${isActive ? "active s" + i : ""}" title="${ratingConfig[i].label}" onclick="updateMovieRating(${m.id}, ${i})"></button>`;
                     }
@@ -2044,6 +2104,7 @@
                             <div class="edit-rating-group">
                                 <div class="edit-dots">${dots}</div>
                                 <span class="edit-score-label" style="color: ${cfg.color};">${cfg.short}</span>
+                                <button class="remove-rating-btn" onclick="removeMovieRating(${m.id})">Убрать</button>
                             </div>
                         </div>
                     `;
@@ -2066,11 +2127,11 @@
                                 ${liveMovie.poster ? `<img class="saved-thumb" src="${liveMovie.poster}" alt="" onerror="this.style.display='none'">` : ""}
                                 <div>
                                     <h4>${m.title}</h4>
-                                    <span>★ ${m.rating} • ${m.year} • ${m.duration}</span>
+                                    <span>★ ${m.rating} • ${m.year}${m.duration ? " • " + m.duration : ""}</span>
                                     ${m.oscar ? `<div><span class="saved-oscar">🏆 ${m.oscar}</span></div>` : ""}
                                 </div>
                             </div>
-                            <span class="towatch-tag">В списке</span>
+                            <button class="remove-towatch-btn" onclick="removeFromToWatch(${m.id})">Убрать</button>
                         </div>
                     `;
                 }).join("");

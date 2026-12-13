@@ -1592,12 +1592,49 @@
             (m.genre_ids || []).forEach(gid => {
                 (TMDB_GENRE_MAP[gid] || []).forEach(t => tags.add(t));
             });
-            // дополнительные смысловые теги
+
+            // теги по году / эпохе
+            if (year) {
+                if (year < 1970) {
+                    tags.add("классика");
+                    tags.add("ретро");
+                    tags.add("до 1970");
+                } else if (year < 1980) {
+                    tags.add("классика");
+                    tags.add("ретро");
+                    tags.add("70-е");
+                } else if (year < 1990) {
+                    tags.add("80-е");
+                    tags.add("ретро");
+                } else if (year < 2000) {
+                    tags.add("90-е");
+                } else if (year < 2010) {
+                    tags.add("2000-е");
+                } else if (year < 2020) {
+                    tags.add("2010-е");
+                    tags.add("современный");
+                } else {
+                    tags.add("2020-е");
+                    tags.add("современный");
+                    tags.add("новинки");
+                }
+            }
+
             if ((m.vote_average || 0) >= 8) tags.add("высокий рейтинг");
-            if (year && year >= 2018) tags.add("современный");
-            if (year && year < 2000) tags.add("классика");
             if (tags.has("фантастика") && tags.has("экшен")) tags.add("динамичный");
             if (tags.has("драма") && tags.has("комедия")) tags.add("душевный");
+
+            // стартовая сортировка: популярность × бонус за свежесть
+            let recencyBoost = 1;
+            if (year >= 2020) recencyBoost = 1.25;
+            else if (year >= 2015) recencyBoost = 1.18;
+            else if (year >= 2010) recencyBoost = 1.12;
+            else if (year >= 2000) recencyBoost = 1.05;
+            else if (year >= 1990) recencyBoost = 1.0;
+            else if (year >= 1980) recencyBoost = 0.9;
+            else recencyBoost = 0.75;
+
+            const popularity = m.popularity || 0;
 
             return {
                 id: m.id,
@@ -1613,8 +1650,9 @@
                 poster: m.poster_path ? (TMDB_IMG + m.poster_path) : null,
                 gradient: GRADIENT_PALETTE[index % GRADIENT_PALETTE.length],
                 tmdb: true,
-                popularity: m.popularity || 0,
-                voteCount: m.vote_count || 0
+                popularity,
+                voteCount: m.vote_count || 0,
+                sortScore: popularity * recencyBoost
             };
         }
 
@@ -1678,8 +1716,8 @@
                 await new Promise(r => setTimeout(r, 150));
             }
 
-            // Самые популярные — в начало ленты (первый запуск / без оценок)
-            collected.sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
+            // Популярные + чуть более новые — в начало (без оценок)
+            collected.sort((a, b) => (b.sortScore || 0) - (a.sortScore || 0));
             movieDatabase = collected;
             console.log("TMDB movies loaded:", movieDatabase.length, "| top:", movieDatabase.slice(0, 5).map(m => m.title));
             if (typeof statusText !== "undefined" && statusText) {

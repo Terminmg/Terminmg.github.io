@@ -1857,13 +1857,45 @@
             profileBackdrop.classList.add("open");
         }
 
+        let isLoggingIn = false;
+
         async function loginWithGoogle() {
+            if (isLoggingIn) return;
+            isLoggingIn = true;
+            btnLogin.disabled = true;
+            btnLogin.textContent = "Вход...";
+
             const provider = new firebase.auth.GoogleAuthProvider();
+            provider.setCustomParameters({ prompt: "select_account" });
+
             try {
+                // Сначала пробуем popup
                 await auth.signInWithPopup(provider);
             } catch (e) {
-                console.error("Login error:", e);
-                alert("Не удалось войти: " + (e.message || e));
+                console.warn("Popup failed, trying redirect:", e.code || e.message);
+                // Если popup заблокирован / конфликт — переключаемся на redirect
+                if (
+                    e.code === "auth/popup-blocked" ||
+                    e.code === "auth/popup-closed-by-user" ||
+                    e.code === "auth/cancelled-popup-request" ||
+                    e.code === "auth/operation-not-supported-in-this-environment"
+                ) {
+                    try {
+                        await auth.signInWithRedirect(provider);
+                        return; // страница уйдёт на Google
+                    } catch (e2) {
+                        console.error("Redirect login error:", e2);
+                        alert("Не удалось войти. Разреши всплывающие окна для этого сайта и попробуй снова.");
+                    }
+                } else if (e.code === "auth/unauthorized-domain") {
+                    alert("Домен не разрешён в Firebase.\nДобавь terminmg.github.io в Authentication → Settings → Authorized domains");
+                } else {
+                    alert("Не удалось войти: " + (e.message || e.code || e));
+                }
+            } finally {
+                isLoggingIn = false;
+                btnLogin.disabled = false;
+                btnLogin.textContent = "Войти";
             }
         }
 
@@ -1876,6 +1908,13 @@
             }
         }
 
+        // Результат входа через redirect (если popup не сработал)
+        auth.getRedirectResult().catch((e) => {
+            if (e && e.code && e.code !== "auth/redirect-cancelled-by-user") {
+                console.warn("Redirect result error:", e);
+            }
+        });
+
         // слушаем состояние авторизации
         auth.onAuthStateChanged(async (user) => {
             currentUser = user;
@@ -1887,7 +1926,6 @@
                 updateStatusBanner();
                 renderCards();
                 if (loaded) {
-                    // небольшой индикатор, что данные подтянулись
                     statusText.textContent = "Данные синхронизированы";
                     setTimeout(() => updateStatusBanner(), 1800);
                 }

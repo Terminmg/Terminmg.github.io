@@ -681,40 +681,67 @@
             display: flex;
             flex-direction: column;
             align-items: flex-end;
-            gap: 5px;
+            gap: 6px;
             flex-shrink: 0;
         }
 
         .edit-dots {
             display: flex;
             align-items: center;
-            gap: 6px;
+            gap: 7px;
         }
 
         .edit-dot-btn {
-            width: 22px;
-            height: 22px;
+            width: 24px;
+            height: 24px;
             border-radius: 50%;
             border: 2px solid rgba(255, 255, 255, 0.22);
             background: rgba(255, 255, 255, 0.05);
             cursor: pointer;
-            transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+            transition: transform 0.15s ease, background 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+            position: relative;
         }
 
         .edit-dot-btn:hover {
-            transform: scale(1.18);
-            border-color: rgba(255, 255, 255, 0.6);
+            transform: scale(1.2);
+            border-color: rgba(255, 255, 255, 0.65);
         }
 
-        .edit-dot-btn.active.s1 { background: #ef4444; border-color: #ef4444; }
-        .edit-dot-btn.active.s2 { background: #f97316; border-color: #f97316; }
-        .edit-dot-btn.active.s3 { background: #eab308; border-color: #eab308; }
-        .edit-dot-btn.active.s4 { background: #10b981; border-color: #10b981; }
-        .edit-dot-btn.active.s5 { background: #3b82f6; border-color: #3b82f6; }
+        .edit-dot-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* Цвета для каждой оценки (только выбранный кружок подсвечивается) */
+        .edit-dot-btn.active.s1 {
+            background: #ef4444;
+            border-color: #ef4444;
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.55);
+        }
+        .edit-dot-btn.active.s2 {
+            background: #f97316;
+            border-color: #f97316;
+            box-shadow: 0 0 10px rgba(249, 115, 22, 0.5);
+        }
+        .edit-dot-btn.active.s3 {
+            background: #eab308;
+            border-color: #eab308;
+            box-shadow: 0 0 10px rgba(234, 179, 8, 0.5);
+        }
+        .edit-dot-btn.active.s4 {
+            background: #10b981;
+            border-color: #10b981;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+        }
+        .edit-dot-btn.active.s5 {
+            background: #3b82f6;
+            border-color: #3b82f6;
+            box-shadow: 0 0 10px rgba(59, 130, 246, 0.55);
+        }
 
         .edit-score-label {
-            font-size: 11px;
-            font-weight: 600;
+            font-size: 11.5px;
+            font-weight: 700;
+            letter-spacing: 0.2px;
         }
     </style>
 </head>
@@ -1433,11 +1460,18 @@
 
         function updateMovieRating(movieId, newScore) {
             const target = ratedMovies.find(m => m.id === movieId);
-            if (!target || target.userScore === newScore) return;
+            if (!target) return;
+
+            // Если оценка не изменилась — ничего не делаем
+            if (target.userScore === newScore) return;
 
             target.userScore = newScore;
+
+            // Пересчитываем веса тегов (это влияет на порядок карточек в ленте)
             recalculateAllTagWeights();
             updateStatusBanner();
+
+            // Обновляем ленту и сразу перерисовываем модалку с новой оценкой
             renderCards();
             openRatedModal();
         }
@@ -1454,8 +1488,9 @@
                     const cfg = ratingConfig[m.userScore];
                     let dots = "";
                     for (let i = 1; i <= 5; i++) {
-                        const isActive = i <= m.userScore;
-                        dots += `<button class="edit-dot-btn ${isActive ? "active s" + m.userScore : ""}" title="${ratingConfig[i].label}" onclick="updateMovieRating(${m.id}, ${i})"></button>`;
+                        // Подсвечиваем только выбранную оценку
+                        const isActive = i === m.userScore;
+                        dots += `<button class="edit-dot-btn ${isActive ? "active s" + i : ""}" title="${ratingConfig[i].label}" onclick="updateMovieRating(${m.id}, ${i})"></button>`;
                     }
                     return `
                         <div class="saved-item">

@@ -24,30 +24,34 @@
             user-select: none;
         }
 
-        body {
+        html, body {
+            height: 100dvh;
+            overflow: hidden;
             background-color: var(--bg-color);
             color: var(--text-main);
-            min-height: 100vh;
+        }
+
+        body {
             display: flex;
             flex-direction: column;
             align-items: center;
-            overflow-x: hidden;
         }
 
         header {
             width: 100%;
-            max-width: 900px;
-            padding: 20px 24px;
+            max-width: 1120px;
+            padding: clamp(12px, 2dvh, 20px) 28px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            flex-shrink: 0;
         }
 
         .logo {
-            font-size: 24px;
+            font-size: clamp(22px, 3dvh, 28px);
             font-weight: 800;
-            letter-spacing: -0.5px;
+            letter-spacing: -0.6px;
             display: flex;
             align-items: center;
             gap: 10px;
@@ -56,9 +60,10 @@
         .logo-badge {
             background: linear-gradient(135deg, #6366f1, #ec4899);
             padding: 4px 10px;
-            border-radius: 8px;
+            border-radius: 9px;
             font-size: 13px;
-            font-weight: 700;
+            font-weight: 800;
+            letter-spacing: 0.4px;
         }
 
         .header-actions {
@@ -69,16 +74,16 @@
 
         .watchlist-btn {
             background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.12);
+            border: 1px solid rgba(255, 255, 255, 0.14);
             color: var(--text-main);
-            padding: 8px 14px;
-            border-radius: 12px;
-            font-size: 14px;
+            padding: 9px 16px;
+            border-radius: 13px;
+            font-size: 15px;
             font-weight: 600;
             cursor: pointer;
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 9px;
             transition: background 0.2s ease, transform 0.15s ease;
         }
 
@@ -89,62 +94,60 @@
         .watchlist-count {
             background: var(--accent-like);
             color: #052e16;
-            font-size: 12px;
+            font-size: 13px;
             font-weight: 800;
-            padding: 2px 7px;
+            padding: 2px 8px;
             border-radius: 999px;
         }
 
-        /* Центральная зона */
+        /* Центральная зона ровно на остаток экрана */
         .main-stage {
             flex: 1;
+            min-height: 0;
             width: 100%;
-            max-width: 460px;
-            padding: 24px 20px 32px;
+            max-width: 540px;
+            padding: clamp(10px, 1.8dvh, 20px) 16px clamp(12px, 2.2dvh, 24px);
             display: flex;
             flex-direction: column;
             align-items: center;
-            justify-content: center;
+            justify-content: space-between;
+            gap: clamp(8px, 1.4dvh, 16px);
         }
 
         .status-pill {
-            margin-bottom: 18px;
-            font-size: 13px;
+            font-size: clamp(13px, 1.6dvh, 14.5px);
             color: var(--text-muted);
             background: rgba(255, 255, 255, 0.05);
-            padding: 6px 14px;
+            padding: 6px 16px;
             border-radius: 999px;
-            border: 1px solid rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.09);
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 9px;
+            flex-shrink: 0;
             transition: all 0.3s ease;
         }
 
         .status-dot {
-            width: 8px;
-            height: 8px;
+            width: 9px;
+            height: 9px;
             border-radius: 50%;
             background: #6366f1;
+            flex-shrink: 0;
         }
 
         .status-pill.tuned .status-dot {
             background: var(--accent-like);
-            box-shadow: 0 0 8px var(--accent-like);
+            box-shadow: 0 0 10px var(--accent-like);
         }
 
+        /* Карточка автоматически подстраивается под высоту окна без скролла */
         .card-stack {
             position: relative;
-            width: 350px;
-            height: 510px;
-            margin-bottom: 24px;
-        }
-
-        @media (max-width: 400px) {
-            .card-stack {
-                width: 315px;
-                height: 465px;
-            }
+            flex: 1;
+            min-height: 0;
+            width: min(410px, 90vw, calc((100dvh - 235px) * 0.72));
+            max-height: 550px;
         }
 
         .movie-card {
@@ -156,8 +159,8 @@
             background: #141720;
             border-radius: 26px;
             overflow: hidden;
-            box-shadow: 0 24px 48px rgba(0, 0, 0, 0.6);
-            border: 1px solid rgba(255, 255, 255, 0.14);
+            box-shadow: 0 22px 46px rgba(0, 0, 0, 0.65);
+            border: 1px solid rgba(255, 255, 255, 0.15);
             display: flex;
             flex-direction: column;
             justify-content: flex-end;
@@ -181,8 +184,8 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            padding-bottom: 130px;
-            font-size: 72px;
+            padding-bottom: 120px;
+            font-size: clamp(60px, 9dvh, 84px);
             font-weight: 900;
             color: rgba(255, 255, 255, 0.14);
             letter-spacing: 3px;
@@ -219,29 +222,29 @@
         }
 
         .oscar-pill {
-            background: rgba(15, 13, 8, 0.84);
+            background: rgba(15, 13, 8, 0.86);
             backdrop-filter: blur(10px);
             border: 1px solid rgba(251, 191, 36, 0.65);
             color: #fde68a;
-            font-size: 11.5px;
+            font-size: 12px;
             font-weight: 700;
-            padding: 5px 10px;
+            padding: 5px 11px;
             border-radius: 999px;
             display: inline-flex;
             align-items: center;
             gap: 5px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
         }
 
         .match-pill {
             margin-left: auto;
-            background: rgba(11, 13, 19, 0.8);
+            background: rgba(11, 13, 19, 0.82);
             backdrop-filter: blur(10px);
             border: 1px solid rgba(16, 185, 129, 0.55);
             color: #6ee7b7;
-            font-size: 11.5px;
+            font-size: 12px;
             font-weight: 700;
-            padding: 5px 10px;
+            padding: 5px 11px;
             border-radius: 999px;
             white-space: nowrap;
         }
@@ -249,18 +252,18 @@
         .card-overlay {
             position: relative;
             z-index: 2;
-            background: linear-gradient(to top, rgba(11, 13, 19, 0.99) 28%, rgba(11, 13, 19, 0.85) 64%, transparent 100%);
-            padding: 46px 24px 22px;
+            background: linear-gradient(to top, rgba(11, 13, 19, 0.99) 30%, rgba(11, 13, 19, 0.86) 66%, transparent 100%);
+            padding: clamp(36px, 5dvh, 48px) 24px clamp(18px, 2.5dvh, 24px);
             display: flex;
             flex-direction: column;
-            gap: 8px;
+            gap: 7px;
         }
 
         .movie-meta {
             display: flex;
             align-items: center;
             gap: 10px;
-            font-size: 13px;
+            font-size: clamp(13px, 1.6dvh, 14.5px);
             color: #fbbf24;
             font-weight: 600;
         }
@@ -271,16 +274,20 @@
         }
 
         .movie-title {
-            font-size: 25px;
+            font-size: clamp(23px, 3.1dvh, 28px);
             font-weight: 800;
-            line-height: 1.18;
-            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.7);
+            line-height: 1.16;
+            text-shadow: 0 2px 12px rgba(0, 0, 0, 0.75);
         }
 
         .movie-desc {
-            font-size: 13.5px;
+            font-size: clamp(13.5px, 1.7dvh, 15px);
             color: #d1d5db;
-            line-height: 1.44;
+            line-height: 1.42;
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
         }
 
         /* Динамический штамп оценки точками */
@@ -289,14 +296,14 @@
             top: 56px;
             left: 50%;
             transform: translateX(-50%);
-            padding: 10px 18px;
+            padding: 10px 20px;
             border: 2.5px solid var(--accent-gold);
             border-radius: 999px;
-            background: rgba(11, 13, 19, 0.88);
+            background: rgba(11, 13, 19, 0.9);
             backdrop-filter: blur(8px);
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 9px;
             opacity: 0;
             z-index: 5;
             pointer-events: none;
@@ -304,37 +311,38 @@
         }
 
         .stamp-dot {
-            width: 11px;
-            height: 11px;
+            width: 12px;
+            height: 12px;
             border-radius: 50%;
             background: rgba(255, 255, 255, 0.18);
         }
 
         .stamp-dot.filled {
             background: currentColor;
-            box-shadow: 0 0 8px currentColor;
+            box-shadow: 0 0 10px currentColor;
         }
 
-        /* Пятибалльная шкала кружочками */
+        /* Компактная крупная панель кружочков внизу экрана */
         .rating-panel {
-            width: 100%;
-            max-width: 350px;
+            width: min(410px, 90vw, calc((100dvh - 235px) * 0.72));
+            min-width: 310px;
             background: var(--card-bg);
-            border: 1px solid rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.11);
             border-radius: 26px;
-            padding: 18px 20px 20px;
-            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+            padding: clamp(12px, 1.8dvh, 18px) 20px clamp(14px, 2dvh, 20px);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
             display: flex;
             flex-direction: column;
             align-items: center;
-            gap: 14px;
+            gap: clamp(10px, 1.4dvh, 14px);
+            flex-shrink: 0;
         }
 
         .rating-label-preview {
-            font-size: 13px;
+            font-size: clamp(14px, 1.8dvh, 15.5px);
             font-weight: 700;
             color: var(--text-muted);
-            min-height: 18px;
+            min-height: 20px;
             transition: color 0.15s ease;
         }
 
@@ -342,12 +350,12 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            gap: 16px;
+            gap: clamp(14px, 2.2vw, 20px);
         }
 
         .rate-circle {
             border-radius: 50%;
-            border: 2.5px solid rgba(255, 255, 255, 0.22);
+            border: 2.5px solid rgba(255, 255, 255, 0.24);
             background: rgba(255, 255, 255, 0.04);
             cursor: pointer;
             position: relative;
@@ -359,25 +367,25 @@
 
         .rate-circle[data-score="1"],
         .rate-circle[data-score="5"] {
-            width: 48px;
-            height: 48px;
+            width: clamp(46px, 6dvh, 56px);
+            height: clamp(46px, 6dvh, 56px);
         }
 
         .rate-circle[data-score="2"],
         .rate-circle[data-score="4"] {
-            width: 40px;
-            height: 40px;
+            width: clamp(38px, 5dvh, 46px);
+            height: clamp(38px, 5dvh, 46px);
         }
 
         .rate-circle[data-score="3"] {
-            width: 32px;
-            height: 32px;
+            width: clamp(32px, 4.1dvh, 38px);
+            height: clamp(32px, 4.1dvh, 38px);
         }
 
         .rate-circle::after {
             content: "";
-            width: 38%;
-            height: 38%;
+            width: 40%;
+            height: 40%;
             border-radius: 50%;
             background: currentColor;
             opacity: 0;
@@ -387,7 +395,7 @@
 
         .rate-circle:hover,
         .rate-circle.active {
-            transform: scale(1.14);
+            transform: scale(1.13);
         }
 
         .rate-circle:hover::after,
@@ -443,20 +451,24 @@
             align-items: center;
             justify-content: center;
             text-align: center;
-            padding: 28px;
+            padding: 30px;
             background: var(--card-bg);
             border-radius: 26px;
             border: 1px solid rgba(255, 255, 255, 0.12);
             gap: 16px;
         }
 
+        .empty-state h3 {
+            font-size: 22px;
+        }
+
         .primary-btn {
             background: linear-gradient(135deg, #6366f1, #8b5cf6);
             color: white;
             border: none;
-            padding: 12px 22px;
+            padding: 13px 24px;
             border-radius: 14px;
-            font-size: 14px;
+            font-size: 15px;
             font-weight: 700;
             cursor: pointer;
             transition: opacity 0.2s ease;
@@ -469,10 +481,10 @@
         .secondary-btn {
             background: transparent;
             color: var(--text-muted);
-            border: 1px solid rgba(255, 255, 255, 0.15);
-            padding: 10px 18px;
-            border-radius: 12px;
-            font-size: 13px;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+            padding: 11px 20px;
+            border-radius: 13px;
+            font-size: 14px;
             font-weight: 600;
             cursor: pointer;
         }
@@ -481,7 +493,7 @@
         .modal-backdrop {
             position: fixed;
             inset: 0;
-            background: rgba(0, 0, 0, 0.72);
+            background: rgba(0, 0, 0, 0.74);
             backdrop-filter: blur(6px);
             display: none;
             align-items: center;
@@ -496,18 +508,18 @@
 
         .modal-box {
             background: #161923;
-            border: 1px solid rgba(255, 255, 255, 0.12);
-            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 26px;
             width: 100%;
-            max-width: 440px;
-            max-height: 80vh;
+            max-width: 500px;
+            max-height: 82dvh;
             display: flex;
             flex-direction: column;
             overflow: hidden;
         }
 
         .modal-header {
-            padding: 20px 24px;
+            padding: 20px 26px;
             border-bottom: 1px solid rgba(255, 255, 255, 0.08);
             display: flex;
             justify-content: space-between;
@@ -515,7 +527,7 @@
         }
 
         .modal-header h3 {
-            font-size: 18px;
+            font-size: 20px;
             font-weight: 700;
         }
 
@@ -523,12 +535,12 @@
             background: none;
             border: none;
             color: var(--text-muted);
-            font-size: 22px;
+            font-size: 24px;
             cursor: pointer;
         }
 
         .saved-list {
-            padding: 18px 24px;
+            padding: 18px 26px;
             overflow-y: auto;
             display: flex;
             flex-direction: column;
@@ -537,25 +549,25 @@
 
         .saved-item {
             background: rgba(255, 255, 255, 0.04);
-            border: 1px solid rgba(255, 255, 255, 0.07);
-            border-radius: 14px;
-            padding: 12px 14px;
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 15px;
+            padding: 13px 15px;
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 12px;
+            gap: 14px;
         }
 
         .saved-left {
             display: flex;
             align-items: center;
-            gap: 12px;
+            gap: 14px;
         }
 
         .saved-thumb {
-            width: 40px;
-            height: 58px;
-            border-radius: 8px;
+            width: 46px;
+            height: 66px;
+            border-radius: 9px;
             object-fit: cover;
             object-position: center top;
             flex-shrink: 0;
@@ -563,36 +575,36 @@
         }
 
         .saved-item h4 {
-            font-size: 15px;
+            font-size: 16px;
             margin-bottom: 4px;
         }
 
         .saved-item span {
-            font-size: 12px;
+            font-size: 13px;
             color: var(--text-muted);
         }
 
         .saved-oscar {
             display: inline-block;
-            margin-top: 4px;
-            font-size: 11px;
+            margin-top: 5px;
+            font-size: 11.5px;
             color: #fde68a;
             background: rgba(251, 191, 36, 0.14);
             border: 1px solid rgba(251, 191, 36, 0.35);
-            padding: 2px 7px;
-            border-radius: 6px;
+            padding: 2px 8px;
+            border-radius: 7px;
         }
 
         .mini-dots {
             display: flex;
             align-items: center;
-            gap: 4px;
+            gap: 5px;
             flex-shrink: 0;
         }
 
         .mini-dot {
-            width: 8px;
-            height: 8px;
+            width: 9px;
+            height: 9px;
             border-radius: 50%;
             background: rgba(255, 255, 255, 0.15);
         }
@@ -1045,9 +1057,9 @@
             if (queue.length === 0) {
                 cardStack.innerHTML = `
                     <div class="empty-state">
-                        <div style="font-size: 44px;">🎬</div>
+                        <div style="font-size: 48px;">🎬</div>
                         <h3>Оценка завершена</h3>
-                        <p style="font-size: 14px; color: var(--text-muted); line-height: 1.5;">
+                        <p style="font-size: 15px; color: var(--text-muted); line-height: 1.5;">
                             Ты оценил все фильмы из базы. Твои любимые картины сохранены в профиле.
                         </p>
                         <button class="primary-btn" onclick="openWatchlistModal()">Понравившиеся (${savedMovies.length})</button>
@@ -1196,12 +1208,12 @@
             }
 
             if (score === 3) {
-                card.style.transform = "translateY(-520px) scale(0.95)";
+                card.style.transform = "translateY(-540px) scale(0.95)";
             } else if (score <= 2) {
-                const dist = score === 1 ? -560 : -480;
+                const dist = score === 1 ? -600 : -500;
                 card.style.transform = `translateX(${dist}px) rotate(-22deg)`;
             } else {
-                const dist = score === 5 ? 560 : 480;
+                const dist = score === 5 ? 600 : 500;
                 card.style.transform = `translateX(${dist}px) rotate(22deg)`;
             }
             card.style.opacity = "0";
@@ -1238,7 +1250,7 @@
 
         function openWatchlistModal() {
             if (savedMovies.length === 0) {
-                savedListEl.innerHTML = `<p style="color: var(--text-muted); font-size: 14px; text-align: center; padding: 20px 0;">Здесь появятся просмотренные фильмы, которые тебе понравились.</p>`;
+                savedListEl.innerHTML = `<p style="color: var(--text-muted); font-size: 15px; text-align: center; padding: 24px 0;">Здесь появятся просмотренные фильмы, которые тебе понравились.</p>`;
             } else {
                 const sortedSaved = [...savedMovies].sort((a, b) => b.userScore - a.userScore);
                 savedListEl.innerHTML = sortedSaved.map(m => {

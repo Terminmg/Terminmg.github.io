@@ -205,19 +205,45 @@
             opacity: 1;
         }
 
-        .match-pill {
+        .card-badges-top {
             position: absolute;
-            top: 18px;
-            right: 18px;
+            top: 16px;
+            left: 16px;
+            right: 16px;
             z-index: 3;
-            background: rgba(11, 13, 19, 0.78);
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 8px;
+            pointer-events: none;
+        }
+
+        .oscar-pill {
+            background: rgba(15, 13, 8, 0.84);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(251, 191, 36, 0.65);
+            color: #fde68a;
+            font-size: 11.5px;
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+        }
+
+        .match-pill {
+            margin-left: auto;
+            background: rgba(11, 13, 19, 0.8);
             backdrop-filter: blur(10px);
             border: 1px solid rgba(16, 185, 129, 0.55);
             color: #6ee7b7;
-            font-size: 12px;
+            font-size: 11.5px;
             font-weight: 700;
-            padding: 5px 11px;
+            padding: 5px 10px;
             border-radius: 999px;
+            white-space: nowrap;
         }
 
         .card-overlay {
@@ -260,7 +286,7 @@
         /* Динамический штамп оценки точками */
         .rating-stamp {
             position: absolute;
-            top: 32px;
+            top: 56px;
             left: 50%;
             transform: translateX(-50%);
             padding: 10px 18px;
@@ -296,7 +322,7 @@
             background: var(--card-bg);
             border: 1px solid rgba(255, 255, 255, 0.1);
             border-radius: 26px;
-            padding: 16px 20px 18px;
+            padding: 18px 20px 20px;
             box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
             display: flex;
             flex-direction: column;
@@ -407,15 +433,6 @@
             background: rgba(59, 130, 246, 0.22);
             border-color: #3b82f6;
             box-shadow: 0 0 18px rgba(59, 130, 246, 0.38);
-        }
-
-        .scale-ends {
-            width: 100%;
-            display: flex;
-            justify-content: space-between;
-            font-size: 11px;
-            color: var(--text-muted);
-            padding: 0 4px;
         }
 
         /* Экран завершения */
@@ -555,10 +572,22 @@
             color: var(--text-muted);
         }
 
+        .saved-oscar {
+            display: inline-block;
+            margin-top: 4px;
+            font-size: 11px;
+            color: #fde68a;
+            background: rgba(251, 191, 36, 0.14);
+            border: 1px solid rgba(251, 191, 36, 0.35);
+            padding: 2px 7px;
+            border-radius: 6px;
+        }
+
         .mini-dots {
             display: flex;
             align-items: center;
             gap: 4px;
+            flex-shrink: 0;
         }
 
         .mini-dot {
@@ -602,14 +631,9 @@
             <div class="rating-circles" id="rating-scale">
                 <button class="rate-circle" data-score="1" aria-label="Ужасно, зря потратил время"></button>
                 <button class="rate-circle" data-score="2" aria-label="Слабовато, не зашло"></button>
-                <button class="rate-circle" data-score="3" aria-label="Нормально, на один раз"></button>
+                <button class="rate-circle" data-score="3" aria-label="Нейтрально"></button>
                 <button class="rate-circle" data-score="4" aria-label="Отличный фильм, понравился"></button>
                 <button class="rate-circle" data-score="5" aria-label="Шедевр, в любимые!"></button>
-            </div>
-            <div class="scale-ends">
-                <span>Ужасно</span>
-                <span>На один раз</span>
-                <span>Шедевр</span>
             </div>
         </div>
     </main>
@@ -637,6 +661,7 @@
         "year": 2014,
         "duration": "2 ч 49 мин",
         "rating": "8.7",
+        "oscar": "Оскар · Лучшие визуальные эффекты",
         "desc": "Когда засуха приводит человечество к продовольственному кризису, коллектив исследователей отправляется сквозь червоточину в космос.",
         "tags": [
             "космос",
@@ -655,6 +680,7 @@
         "year": 2019,
         "duration": "2 ч 10 мин",
         "rating": "8.1",
+        "oscar": null,
         "desc": "Частный детектив расследует загадочную смерть эксцентричного автора криминальных романов в кругу его эксцентричной семьи.",
         "tags": [
             "детектив",
@@ -673,6 +699,7 @@
         "year": 2014,
         "duration": "1 ч 41 мин",
         "rating": "7.4",
+        "oscar": null,
         "desc": "Бывший наёмный убийца выходит из отставки, чтобы отомстить гангстерам, отнявшим у него всё.",
         "tags": [
             "экшен",
@@ -691,6 +718,7 @@
         "year": 2011,
         "duration": "1 ч 52 мин",
         "rating": "8.8",
+        "oscar": null,
         "desc": "Пострадав в результате несчастного случая, богатый аристократ нанимает в помощники человека из бедного пригорода.",
         "tags": [
             "комедия",
@@ -709,6 +737,7 @@
         "year": 2015,
         "duration": "2 ч 24 мин",
         "rating": "8.0",
+        "oscar": null,
         "desc": "Астронавт остаётся один на Марсе после песчаной бури и вынужден проявить изобретательность, чтобы выжить и подать сигнал Земле.",
         "tags": [
             "космос",
@@ -727,6 +756,7 @@
         "year": 2010,
         "duration": "2 ч 28 мин",
         "rating": "8.8",
+        "oscar": "4 Оскара",
         "desc": "Профессиональный вор, крадущий секреты из подсознания во время сна, получает задание внедрить идею в разум наследника корпорации.",
         "tags": [
             "фантастика",
@@ -745,6 +775,7 @@
         "year": 2006,
         "duration": "2 ч 10 мин",
         "rating": "8.5",
+        "oscar": null,
         "desc": "Два фокусника-иллюзиониста в Лондоне конца XIX века вступают в одержимое соперничество, готовые на всё ради создания идеального трюка.",
         "tags": [
             "детектив",
@@ -763,6 +794,7 @@
         "year": 2017,
         "duration": "2 ч 44 мин",
         "rating": "8.0",
+        "oscar": "2 Оскара",
         "desc": "Офицер полиции раскрывает давнюю тайну, способную погрузить остатки общества в хаос, и отправляется на поиски пропавшего Декарда.",
         "tags": [
             "киберпанк",
@@ -781,6 +813,7 @@
         "year": 2021,
         "duration": "1 ч 32 мин",
         "rating": "7.4",
+        "oscar": null,
         "desc": "Обычный семьянин после ограбления своего дома вспоминает навыки прошлой опасной жизни и бросает вызов криминальному авторитету.",
         "tags": [
             "экшен",
@@ -799,6 +832,7 @@
         "year": 2018,
         "duration": "2 ч 10 мин",
         "rating": "8.4",
+        "oscar": "3 Оскара · Лучший фильм",
         "desc": "Вышибала из Бронкса становится водителем знаменитого джазового пианиста в турне по южным штатам Америки 1960-х годов.",
         "tags": [
             "драма",
@@ -817,6 +851,7 @@
         "year": 2009,
         "duration": "2 ч 18 мин",
         "rating": "8.5",
+        "oscar": null,
         "desc": "Два судебных пристава отправляются на изолированный остров, чтобы расследовать исчезновение пациентки клиники.",
         "tags": [
             "триллер",
@@ -835,6 +870,7 @@
         "year": 1999,
         "duration": "2 ч 16 мин",
         "rating": "8.7",
+        "oscar": "4 Оскара",
         "desc": "Хакер Нео узнаёт, что привычный мир — это виртуальная симуляция, созданная машинами, и присоединяется к сопротивлению.",
         "tags": [
             "киберпанк",
@@ -847,9 +883,6 @@
     }
 ];
 
-        // Двойной надёжный загрузчик официальных постеров для HTTPS (GitHub Pages):
-        // 1. Официальный Apple iTunes Search API (строго kind === "feature-movie" + проверка года)
-        // 2. Официальный Wikipedia REST API (CORS-friendly) как резервный источник для 100% покрытия
         async function fetchItunesPoster(movie) {
             const queries = [
                 `https://itunes.apple.com/search?term=${encodeURIComponent(movie.enTitle)}&media=movie&entity=movie&country=us&limit=10`,
@@ -863,7 +896,6 @@
                     const data = await res.json();
                     if (!data.results || data.results.length === 0) continue;
 
-                    // Ищем точное совпадение среди полнометражных фильмов по году (±1 год)
                     const exact = data.results.find(item => {
                         if (item.kind !== "feature-movie" || !item.artworkUrl100) return false;
                         const relYear = item.releaseDate ? Number(item.releaseDate.slice(0, 4)) : 0;
@@ -914,7 +946,7 @@
         const ratingConfig = {
             1: { delta: -2, label: "Ужасно, зря потратил время", color: "#ef4444" },
             2: { delta: -1, label: "Слабовато, не зашло", color: "#f97316" },
-            3: { delta: 0,  label: "Нормально, на один раз", color: "#eab308" },
+            3: { delta: 0,  label: "Нейтрально", color: "#eab308" },
             4: { delta: 1,  label: "Отличный фильм, понравился", color: "#10b981" },
             5: { delta: 2,  label: "Шедевр, в любимые!", color: "#3b82f6" }
         };
@@ -1052,7 +1084,10 @@
                         onload="if(this.src) this.classList.add('loaded')"
                         onerror="this.classList.remove('loaded')"
                     >
-                    ${showRecBadge ? `<div class="match-pill">✦ Похоже на ваши любимые</div>` : ""}
+                    <div class="card-badges-top">
+                        ${movie.oscar ? `<div class="oscar-pill">🏆 ${movie.oscar}</div>` : ""}
+                        ${showRecBadge ? `<div class="match-pill">✦ Похоже на любимые</div>` : ""}
+                    </div>
                     <div class="rating-stamp"></div>
                     <div class="card-overlay">
                         <div class="movie-meta">
@@ -1219,6 +1254,7 @@
                                 <div>
                                     <h4>${m.title}</h4>
                                     <span>★ ${m.rating} • ${m.year} • ${m.duration}</span>
+                                    ${m.oscar ? `<div><span class="saved-oscar">🏆 ${m.oscar}</span></div>` : ""}
                                 </div>
                             </div>
                             <div class="mini-dots">${dots}</div>

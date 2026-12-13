@@ -8,7 +8,7 @@
         :root {
             --bg-color: #0b0d13;
             --card-bg: #161923;
-            --text-main: #ffffff; 
+            --text-main: #ffffff;
             --text-muted: #9ca3af;
             --accent-like: #10b981;
             --accent-dislike: #ef4444;
@@ -631,9 +631,9 @@
         const movieDatabase = [
     {
         "id": 1,
-        "itunesId": 960891136,
         "title": "Интерстеллар",
         "enTitle": "Interstellar",
+        "wikiTitle": "Interstellar_(film)",
         "year": 2014,
         "duration": "2 ч 49 мин",
         "rating": "8.7",
@@ -649,9 +649,9 @@
     },
     {
         "id": 2,
-        "itunesId": 1487329446,
         "title": "Достать ножи",
         "enTitle": "Knives Out",
+        "wikiTitle": "Knives_Out",
         "year": 2019,
         "duration": "2 ч 10 мин",
         "rating": "8.1",
@@ -667,9 +667,9 @@
     },
     {
         "id": 3,
-        "itunesId": 941928378,
         "title": "Джон Уик",
         "enTitle": "John Wick",
+        "wikiTitle": "John_Wick_(film)",
         "year": 2014,
         "duration": "1 ч 41 мин",
         "rating": "7.4",
@@ -685,9 +685,9 @@
     },
     {
         "id": 4,
-        "itunesId": 562417121,
         "title": "1+1 (Неприкасаемые)",
         "enTitle": "The Intouchables",
+        "wikiTitle": "The_Intouchables",
         "year": 2011,
         "duration": "1 ч 52 мин",
         "rating": "8.8",
@@ -703,9 +703,9 @@
     },
     {
         "id": 5,
-        "itunesId": 1041566039,
         "title": "Марсианин",
         "enTitle": "The Martian",
+        "wikiTitle": "The_Martian_(film)",
         "year": 2015,
         "duration": "2 ч 24 мин",
         "rating": "8.0",
@@ -721,9 +721,9 @@
     },
     {
         "id": 6,
-        "itunesId": 400763833,
         "title": "Начало",
         "enTitle": "Inception",
+        "wikiTitle": "Inception",
         "year": 2010,
         "duration": "2 ч 28 мин",
         "rating": "8.8",
@@ -739,9 +739,9 @@
     },
     {
         "id": 7,
-        "itunesId": 250773156,
         "title": "Престиж",
         "enTitle": "The Prestige",
+        "wikiTitle": "The_Prestige_(film)",
         "year": 2006,
         "duration": "2 ч 10 мин",
         "rating": "8.5",
@@ -757,9 +757,9 @@
     },
     {
         "id": 8,
-        "itunesId": 1286327462,
         "title": "Бегущий по лезвию 2049",
         "enTitle": "Blade Runner 2049",
+        "wikiTitle": "Blade_Runner_2049",
         "year": 2017,
         "duration": "2 ч 44 мин",
         "rating": "8.0",
@@ -775,9 +775,9 @@
     },
     {
         "id": 9,
-        "itunesId": 1559661731,
         "title": "Никто",
         "enTitle": "Nobody",
+        "wikiTitle": "Nobody_(2021_film)",
         "year": 2021,
         "duration": "1 ч 32 мин",
         "rating": "7.4",
@@ -793,9 +793,9 @@
     },
     {
         "id": 10,
-        "itunesId": 1442147021,
         "title": "Зелёная книга",
         "enTitle": "Green Book",
+        "wikiTitle": "Green_Book_(film)",
         "year": 2018,
         "duration": "2 ч 10 мин",
         "rating": "8.4",
@@ -811,9 +811,9 @@
     },
     {
         "id": 11,
-        "itunesId": 367855699,
         "title": "Остров проклятых",
         "enTitle": "Shutter Island",
+        "wikiTitle": "Shutter_Island_(film)",
         "year": 2009,
         "duration": "2 ч 18 мин",
         "rating": "8.5",
@@ -829,9 +829,9 @@
     },
     {
         "id": 12,
-        "itunesId": 271469518,
         "title": "Матрица",
         "enTitle": "The Matrix",
+        "wikiTitle": "The_Matrix",
         "year": 1999,
         "duration": "2 ч 16 мин",
         "rating": "8.7",
@@ -847,52 +847,68 @@
     }
 ];
 
-        // Загружаем официальные постеры в оптимальном разрешении (600x600bb / 720p) через Apple iTunes API
-        // Одним быстрым пакетным запросом по точным ID + резервный поиск по названию
-        async function loadOfficialPosters() {
-            try {
-                const ids = movieDatabase.map(m => m.itunesId).join(",");
-                const res = await fetch(`https://itunes.apple.com/lookup?id=${ids}&country=us`);
-                const data = await res.json();
-                const byId = {};
-                if (data.results) {
-                    data.results.forEach(item => {
-                        if (item.trackId && item.artworkUrl100) {
-                            // Стандартный официальный размер 600x600bb (аналог ~720p, есть у 100% фильмов)
-                            byId[item.trackId] = item.artworkUrl100.replace("100x100bb", "600x600bb");
-                        }
-                    });
-                }
+        // Двойной надёжный загрузчик официальных постеров для HTTPS (GitHub Pages):
+        // 1. Официальный Apple iTunes Search API (строго kind === "feature-movie" + проверка года)
+        // 2. Официальный Wikipedia REST API (CORS-friendly) как резервный источник для 100% покрытия
+        async function fetchItunesPoster(movie) {
+            const queries = [
+                `https://itunes.apple.com/search?term=${encodeURIComponent(movie.enTitle)}&media=movie&entity=movie&country=us&limit=10`,
+                `https://itunes.apple.com/search?term=${encodeURIComponent(movie.title.split("(")[0].trim())}&media=movie&entity=movie&country=ru&limit=10`
+            ];
 
-                for (const movie of movieDatabase) {
-                    if (byId[movie.itunesId]) {
-                        movie.poster = byId[movie.itunesId];
-                    } else {
-                        // Резервный поиск по английскому названию, если ID не вернулся
-                        try {
-                            const q = encodeURIComponent(`${movie.enTitle} ${movie.year}`);
-                            const sRes = await fetch(`https://itunes.apple.com/search?term=${q}&media=movie&country=us&limit=1`);
-                            const sData = await sRes.json();
-                            if (sData.results && sData.results[0] && sData.results[0].artworkUrl100) {
-                                movie.poster = sData.results[0].artworkUrl100.replace("100x100bb", "600x600bb");
-                            }
-                        } catch (err) {}
+            for (const url of queries) {
+                try {
+                    const res = await fetch(url);
+                    if (!res.ok) continue;
+                    const data = await res.json();
+                    if (!data.results || data.results.length === 0) continue;
+
+                    // Ищем точное совпадение среди полнометражных фильмов по году (±1 год)
+                    const exact = data.results.find(item => {
+                        if (item.kind !== "feature-movie" || !item.artworkUrl100) return false;
+                        const relYear = item.releaseDate ? Number(item.releaseDate.slice(0, 4)) : 0;
+                        return Math.abs(relYear - movie.year) <= 1;
+                    });
+
+                    const fallback = data.results.find(item => item.kind === "feature-movie" && item.artworkUrl100);
+                    const chosen = exact || fallback;
+
+                    if (chosen && chosen.artworkUrl100) {
+                        return chosen.artworkUrl100.replace("100x100bb", "600x600bb");
                     }
-                }
-            } catch (e) {
-                // Если офлайн — сработает красивый градиентный фон карточки без иконки битого файла
+                } catch (e) {}
             }
-            updateLoadedPostersInDOM();
+            return null;
         }
 
-        function updateLoadedPostersInDOM() {
-            document.querySelectorAll(".poster-img[data-movie-id]").forEach(img => {
-                const id = Number(img.dataset.movieId);
-                const movie = movieDatabase.find(m => m.id === id);
-                if (movie && movie.poster && img.src !== movie.poster) {
-                    img.src = movie.poster;
-                }
+        async function fetchWikiPoster(movie) {
+            try {
+                const res = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${movie.wikiTitle}`);
+                if (!res.ok) return null;
+                const data = await res.json();
+                if (data.originalimage && data.originalimage.source) return data.originalimage.source;
+                if (data.thumbnail && data.thumbnail.source) return data.thumbnail.source;
+            } catch (e) {}
+            return null;
+        }
+
+        function applyPosterToDOM(movieId, url) {
+            document.querySelectorAll(`.poster-img[data-movie-id="${movieId}"]`).forEach(img => {
+                img.src = url;
             });
+        }
+
+        async function initOfficialPosters() {
+            await Promise.all(movieDatabase.map(async (movie) => {
+                let posterUrl = await fetchItunesPoster(movie);
+                if (!posterUrl) {
+                    posterUrl = await fetchWikiPoster(movie);
+                }
+                if (posterUrl) {
+                    movie.poster = posterUrl;
+                    applyPosterToDOM(movie.id, posterUrl);
+                }
+            }));
         }
 
         const ratingConfig = {
@@ -1029,12 +1045,12 @@
                         ${movie.title.slice(0, 2).toUpperCase()}
                     </div>
                     <img
-                        class="poster-img ${movie.poster ? "loaded" : ""}"
+                        class="poster-img"
                         data-movie-id="${movie.id}"
                         src="${movie.poster || ""}"
                         alt=""
-                        onload="this.classList.add('loaded')"
-                        onerror="this.style.display='none'"
+                        onload="if(this.src) this.classList.add('loaded')"
+                        onerror="this.classList.remove('loaded')"
                     >
                     ${showRecBadge ? `<div class="match-pill">✦ Похоже на ваши любимые</div>` : ""}
                     <div class="rating-stamp"></div>
@@ -1247,7 +1263,7 @@
 
         updateStatusBanner();
         renderCards();
-        loadOfficialPosters();
+        initOfficialPosters();
     </script>
 </body>
 </html>

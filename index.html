@@ -1612,7 +1612,9 @@
                 tags: Array.from(tags),
                 poster: m.poster_path ? (TMDB_IMG + m.poster_path) : null,
                 gradient: GRADIENT_PALETTE[index % GRADIENT_PALETTE.length],
-                tmdb: true
+                tmdb: true,
+                popularity: m.popularity || 0,
+                voteCount: m.vote_count || 0
             };
         }
 
@@ -1662,6 +1664,9 @@
                     for (const m of data.results) {
                         if (!m.id || seen.has(m.id)) continue;
                         if (!m.poster_path) continue;
+                        // отсекаем совсем неизвестное
+                        if ((m.vote_count || 0) < 80) continue;
+                        if (!m.overview || m.overview.length < 20) continue;
                         seen.add(m.id);
                         collected.push(mapTmdbMovie(m, collected.length));
                     }
@@ -1673,8 +1678,10 @@
                 await new Promise(r => setTimeout(r, 150));
             }
 
+            // Самые популярные — в начало ленты (первый запуск / без оценок)
+            collected.sort((a, b) => (b.popularity || 0) - (a.popularity || 0));
             movieDatabase = collected;
-            console.log("TMDB movies loaded:", movieDatabase.length);
+            console.log("TMDB movies loaded:", movieDatabase.length, "| top:", movieDatabase.slice(0, 5).map(m => m.title));
             if (typeof statusText !== "undefined" && statusText) {
                 statusText.textContent = `Готово · ${movieDatabase.length} фильмов`;
                 setTimeout(() => updateStatusBanner(), 2000);

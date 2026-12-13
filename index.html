@@ -1108,12 +1108,60 @@
         };
 
         let hiddenTagWeights = {};
-        const seenIds = new Set();
-        const ratedMovies = [];
-        const toWatchMovies = [];
+        let seenIds = new Set();
+        let ratedMovies = [];
+        let toWatchMovies = [];
         let lockedCurrentId = null;
         let lockedNextId = null;
         let isAnimatingCard = false;
+
+        // ========== localStorage ==========
+        const STORAGE_KEY = "kinoflow_state_v1";
+
+        function saveState() {
+            try {
+                const data = {
+                    seenIds: Array.from(seenIds),
+                    ratedMovies: ratedMovies,
+                    toWatchMovies: toWatchMovies
+                };
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+            } catch (e) {
+                console.warn("Не удалось сохранить состояние:", e);
+            }
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (!raw) return false;
+
+                const data = JSON.parse(raw);
+                if (!data || typeof data !== "object") return false;
+
+                seenIds = new Set(Array.isArray(data.seenIds) ? data.seenIds : []);
+                ratedMovies = Array.isArray(data.ratedMovies) ? data.ratedMovies : [];
+                toWatchMovies = Array.isArray(data.toWatchMovies) ? data.toWatchMovies : [];
+
+                // Обновляем счётчики
+                watchlistCount.textContent = ratedMovies.length;
+                towatchCount.textContent = toWatchMovies.length;
+
+                // Пересчитываем веса тегов на основе сохранённых оценок
+                recalculateAllTagWeights();
+                return true;
+            } catch (e) {
+                console.warn("Не удалось загрузить состояние:", e);
+                return false;
+            }
+        }
+
+        function clearState() {
+            try {
+                localStorage.removeItem(STORAGE_KEY);
+            } catch (e) {}
+        }
+        // ==================================
 
         const cardStack = document.getElementById("card-stack");
         const watchlistCount = document.getElementById("watchlist-count");
@@ -1390,6 +1438,7 @@
             watchlistCount.textContent = ratedMovies.length;
 
             recalculateAllTagWeights();
+            saveState();
 
             lockedCurrentId = lockedNextId;
             lockedNextId = null;
@@ -1417,6 +1466,7 @@
             seenIds.add(movie.id);
             lockedCurrentId = lockedNextId;
             lockedNextId = null;
+            saveState();
 
             setTimeout(() => {
                 renderCards();
@@ -1444,6 +1494,7 @@
                 toWatchMovies.push({ ...movie });
                 towatchCount.textContent = toWatchMovies.length;
             }
+            saveState();
 
             setTimeout(() => {
                 renderCards();
@@ -1469,6 +1520,7 @@
 
             // Пересчитываем веса тегов (это влияет на порядок карточек в ленте)
             recalculateAllTagWeights();
+            saveState();
             updateStatusBanner();
 
             // Обновляем ленту и сразу перерисовываем модалку с новой оценкой
@@ -1548,6 +1600,7 @@
             hiddenTagWeights = {};
             watchlistCount.textContent = "0";
             towatchCount.textContent = "0";
+            clearState();                       // очищаем localStorage
             modalBackdrop.classList.remove("open");
             updateStatusBanner();
             renderCards();
@@ -1575,6 +1628,8 @@
             }
         });
 
+        // Загружаем сохранённое состояние (оценки, "Посмотрю", просмотренные)
+        loadState();
         updateStatusBanner();
         renderCards();
         initOfficialPosters();

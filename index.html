@@ -106,7 +106,6 @@
             color: #f5f3ff;
         }
 
-        /* Центральная зона ровно на остаток экрана */
         .main-stage {
             flex: 1;
             min-height: 0;
@@ -147,7 +146,6 @@
             box-shadow: 0 0 10px var(--accent-like);
         }
 
-        /* Карточка автоматически подстраивается под высоту окна без скролла */
         .card-stack {
             position: relative;
             flex: 1;
@@ -296,7 +294,6 @@
             overflow: hidden;
         }
 
-        /* Динамический штамп оценки точками */
         .rating-stamp {
             position: absolute;
             top: 54px;
@@ -328,7 +325,6 @@
             box-shadow: 0 0 10px currentColor;
         }
 
-        /* Нижний блок управления: шкала + две кнопки действий */
         .controls-wrapper {
             width: min(400px, 90vw, calc((100dvh - 275px) * 0.74));
             min-width: 310px;
@@ -456,7 +452,6 @@
             box-shadow: 0 0 18px rgba(59, 130, 246, 0.38);
         }
 
-        /* Кнопки "Не смотрел" и "Посмотрю" */
         .secondary-actions {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -506,7 +501,6 @@
             color: #ffffff;
         }
 
-        /* Экран завершения */
         .empty-state {
             height: 100%;
             display: flex;
@@ -576,7 +570,7 @@
             border: 1px solid rgba(255, 255, 255, 0.14);
             border-radius: 26px;
             width: 100%;
-            max-width: 500px;
+            max-width: 520px;
             max-height: 82dvh;
             display: flex;
             flex-direction: column;
@@ -596,6 +590,12 @@
             font-weight: 700;
         }
 
+        .modal-subtitle {
+            font-size: 12.5px;
+            color: var(--text-muted);
+            padding: 10px 26px 0;
+        }
+
         .close-modal {
             background: none;
             border: none;
@@ -605,7 +605,7 @@
         }
 
         .saved-list {
-            padding: 18px 26px;
+            padding: 16px 26px 22px;
             overflow-y: auto;
             display: flex;
             flex-direction: column;
@@ -620,18 +620,19 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            gap: 14px;
+            gap: 12px;
         }
 
         .saved-left {
             display: flex;
             align-items: center;
-            gap: 14px;
+            gap: 13px;
+            min-width: 0;
         }
 
         .saved-thumb {
-            width: 46px;
-            height: 66px;
+            width: 44px;
+            height: 64px;
             border-radius: 9px;
             object-fit: cover;
             object-position: center top;
@@ -640,24 +641,27 @@
         }
 
         .saved-item h4 {
-            font-size: 16px;
-            margin-bottom: 4px;
+            font-size: 15.5px;
+            margin-bottom: 3px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }
 
         .saved-item span {
-            font-size: 13px;
+            font-size: 12.5px;
             color: var(--text-muted);
         }
 
         .saved-oscar {
             display: inline-block;
-            margin-top: 5px;
-            font-size: 11.5px;
+            margin-top: 4px;
+            font-size: 11px;
             color: #fde68a;
             background: rgba(251, 191, 36, 0.14);
             border: 1px solid rgba(251, 191, 36, 0.35);
-            padding: 2px 8px;
-            border-radius: 7px;
+            padding: 2px 7px;
+            border-radius: 6px;
         }
 
         .towatch-tag {
@@ -672,22 +676,46 @@
             flex-shrink: 0;
         }
 
-        .mini-dots {
+        /* Интерактивные кружочки для смены оценки внутри списка */
+        .edit-rating-group {
             display: flex;
-            align-items: center;
+            flex-direction: column;
+            align-items: flex-end;
             gap: 5px;
             flex-shrink: 0;
         }
 
-        .mini-dot {
-            width: 9px;
-            height: 9px;
-            border-radius: 50%;
-            background: rgba(255, 255, 255, 0.15);
+        .edit-dots {
+            display: flex;
+            align-items: center;
+            gap: 6px;
         }
 
-        .mini-dot.on.s4 { background: #10b981; }
-        .mini-dot.on.s5 { background: #3b82f6; }
+        .edit-dot-btn {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            border: 2px solid rgba(255, 255, 255, 0.22);
+            background: rgba(255, 255, 255, 0.05);
+            cursor: pointer;
+            transition: transform 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+        }
+
+        .edit-dot-btn:hover {
+            transform: scale(1.18);
+            border-color: rgba(255, 255, 255, 0.6);
+        }
+
+        .edit-dot-btn.active.s1 { background: #ef4444; border-color: #ef4444; }
+        .edit-dot-btn.active.s2 { background: #f97316; border-color: #f97316; }
+        .edit-dot-btn.active.s3 { background: #eab308; border-color: #eab308; }
+        .edit-dot-btn.active.s4 { background: #10b981; border-color: #10b981; }
+        .edit-dot-btn.active.s5 { background: #3b82f6; border-color: #3b82f6; }
+
+        .edit-score-label {
+            font-size: 11px;
+            font-weight: 600;
+        }
     </style>
 </head>
 <body>
@@ -703,7 +731,7 @@
                 <span class="watchlist-count towatch" id="towatch-count">0</span>
             </button>
             <button class="watchlist-btn" id="open-watchlist">
-                <span>Любимые</span>
+                <span>Оценённые</span>
                 <span class="watchlist-count" id="watchlist-count">0</span>
             </button>
         </div>
@@ -742,9 +770,10 @@
     <div class="modal-backdrop" id="modal-backdrop">
         <div class="modal-box">
             <div class="modal-header">
-                <h3 id="modal-title">Понравившиеся фильмы</h3>
+                <h3 id="modal-title">Оценённые фильмы</h3>
                 <button class="close-modal" id="close-modal">✕</button>
             </div>
+            <div class="modal-subtitle" id="modal-subtitle">Нажми на кружочек справа, чтобы изменить оценку — лента сразу перестроится</div>
             <div class="saved-list" id="saved-list">
                 <!-- Список фильмов -->
             </div>
@@ -1044,18 +1073,17 @@
         }
 
         const ratingConfig = {
-            1: { delta: -2, label: "Ужасно, зря потратил время", color: "#ef4444" },
-            2: { delta: -1, label: "Слабовато, не зашло", color: "#f97316" },
-            3: { delta: 0,  label: "Нейтрально", color: "#eab308" },
-            4: { delta: 1,  label: "Отличный фильм, понравился", color: "#10b981" },
-            5: { delta: 2,  label: "Шедевр, в любимые!", color: "#3b82f6" }
+            1: { delta: -2, label: "Ужасно, зря потратил время", short: "Ужасно", color: "#ef4444" },
+            2: { delta: -1, label: "Слабовато, не зашло", short: "Не зашло", color: "#f97316" },
+            3: { delta: 0,  label: "Нейтрально", short: "Нейтрально", color: "#eab308" },
+            4: { delta: 1,  label: "Отличный фильм, понравился", short: "Понравился", color: "#10b981" },
+            5: { delta: 2,  label: "Шедевр, в любимые!", short: "Шедевр", color: "#3b82f6" }
         };
 
-        const hiddenTagWeights = {};
+        let hiddenTagWeights = {};
         const seenIds = new Set();
-        const savedMovies = [];
+        const ratedMovies = [];
         const toWatchMovies = [];
-        let ratedCount = 0;
         let lockedCurrentId = null;
         let lockedNextId = null;
         let isAnimatingCard = false;
@@ -1068,8 +1096,19 @@
         const ratingPreview = document.getElementById("rating-preview");
         const modalBackdrop = document.getElementById("modal-backdrop");
         const modalTitle = document.getElementById("modal-title");
+        const modalSubtitle = document.getElementById("modal-subtitle");
         const savedListEl = document.getElementById("saved-list");
         const rateCircles = document.querySelectorAll(".rate-circle");
+
+        function recalculateAllTagWeights() {
+            hiddenTagWeights = {};
+            ratedMovies.forEach(item => {
+                const delta = ratingConfig[item.userScore].delta;
+                item.tags.forEach(tag => {
+                    hiddenTagWeights[tag] = (hiddenTagWeights[tag] || 0) + delta;
+                });
+            });
+        }
 
         function computeMovieRelevance(movie) {
             let score = 0;
@@ -1097,7 +1136,7 @@
             const currentMovie = remaining.find(m => m.id === lockedCurrentId);
             const rest = remaining.filter(m => m.id !== lockedCurrentId);
 
-            if (ratedCount > 0) {
+            if (ratedMovies.length > 0) {
                 rest.sort((a, b) => computeMovieRelevance(b) - computeMovieRelevance(a));
             }
 
@@ -1116,15 +1155,16 @@
         }
 
         function updateStatusBanner() {
-            if (ratedCount === 0) {
+            const count = ratedMovies.length;
+            if (count === 0) {
                 statusPill.classList.remove("tuned");
                 statusText.textContent = "Оцени просмотренный фильм, чтобы настроить ленту";
-            } else if (ratedCount < 3) {
+            } else if (count < 3) {
                 statusPill.classList.add("tuned");
                 statusText.textContent = "Анализируем твои оценки и подбираем похожие...";
             } else {
                 statusPill.classList.add("tuned");
-                statusText.textContent = "Лента настроена по твоим любимым фильмам";
+                statusText.textContent = "Лента настроена по твоим оценкам";
             }
         }
 
@@ -1156,7 +1196,7 @@
                             Ты прошёл всю подборку. Все списки сохранены в верхнем меню.
                         </p>
                         <button class="primary-btn" onclick="openToWatchModal()">Посмотрю (${toWatchMovies.length})</button>
-                        <button class="primary-btn" style="background: linear-gradient(135deg, #10b981, #059669);" onclick="openWatchlistModal()">Любимые (${savedMovies.length})</button>
+                        <button class="primary-btn" style="background: linear-gradient(135deg, #10b981, #059669);" onclick="openRatedModal()">Оценённые (${ratedMovies.length})</button>
                         <button class="secondary-btn" onclick="resetApp()">Пройти заново</button>
                     </div>
                 `;
@@ -1176,7 +1216,7 @@
                 }
 
                 const relScore = computeMovieRelevance(movie);
-                const showRecBadge = ratedCount > 0 && relScore >= 2;
+                const showRecBadge = ratedMovies.length > 0 && relScore >= 2;
 
                 card.innerHTML = `
                     <div class="poster-fallback" style="background: ${movie.gradient};">
@@ -1302,7 +1342,6 @@
             if (isAnimatingCard) return;
             isAnimatingCard = true;
 
-            const cfg = ratingConfig[score];
             const stamp = card.querySelector(".rating-stamp");
             updateCardStamp(stamp, score, 1);
             highlightCircle(score);
@@ -1319,20 +1358,14 @@
             }
             card.style.opacity = "0";
 
-            movie.tags.forEach(tag => {
-                hiddenTagWeights[tag] = (hiddenTagWeights[tag] || 0) + cfg.delta;
-            });
-
             seenIds.add(movie.id);
-            ratedCount++;
+            ratedMovies.unshift({ ...movie, userScore: score });
+            watchlistCount.textContent = ratedMovies.length;
+
+            recalculateAllTagWeights();
 
             lockedCurrentId = lockedNextId;
             lockedNextId = null;
-
-            if (score >= 4) {
-                savedMovies.push({ ...movie, userScore: score });
-                watchlistCount.textContent = savedMovies.length;
-            }
 
             updateStatusBanner();
 
@@ -1341,7 +1374,6 @@
             }, 260);
         }
 
-        // Действие "Не смотрел" — никаких изменений весов тегов, просто переход дальше
         function triggerSkip() {
             if (isAnimatingCard) return;
             const queue = getOrderedQueue();
@@ -1364,7 +1396,6 @@
             }, 240);
         }
 
-        // Действие "Посмотрю" — добавляет в список для дальнейшего просмотра, не меняя вкусовой профиль
         function triggerToWatch() {
             if (isAnimatingCard) return;
             const queue = getOrderedQueue();
@@ -1400,29 +1431,46 @@
             applyRating(topCard, movie, score);
         }
 
-        function openWatchlistModal() {
-            modalTitle.textContent = "Понравившиеся фильмы";
-            if (savedMovies.length === 0) {
-                savedListEl.innerHTML = `<p style="color: var(--text-muted); font-size: 15px; text-align: center; padding: 24px 0;">Здесь появятся просмотренные фильмы, которые тебе понравились.</p>`;
+        function updateMovieRating(movieId, newScore) {
+            const target = ratedMovies.find(m => m.id === movieId);
+            if (!target || target.userScore === newScore) return;
+
+            target.userScore = newScore;
+            recalculateAllTagWeights();
+            updateStatusBanner();
+            renderCards();
+            openRatedModal();
+        }
+
+        function openRatedModal() {
+            modalTitle.textContent = "Оценённые фильмы";
+            if (ratedMovies.length === 0) {
+                modalSubtitle.style.display = "none";
+                savedListEl.innerHTML = `<p style="color: var(--text-muted); font-size: 15px; text-align: center; padding: 24px 0;">Здесь появятся все фильмы, которым ты поставил оценку.</p>`;
             } else {
-                const sortedSaved = [...savedMovies].sort((a, b) => b.userScore - a.userScore);
-                savedListEl.innerHTML = sortedSaved.map(m => {
+                modalSubtitle.style.display = "block";
+                savedListEl.innerHTML = ratedMovies.map(m => {
                     const liveMovie = movieDatabase.find(item => item.id === m.id) || m;
+                    const cfg = ratingConfig[m.userScore];
                     let dots = "";
                     for (let i = 1; i <= 5; i++) {
-                        dots += `<span class="mini-dot ${i <= m.userScore ? "on s" + m.userScore : ""}"></span>`;
+                        const isActive = i <= m.userScore;
+                        dots += `<button class="edit-dot-btn ${isActive ? "active s" + m.userScore : ""}" title="${ratingConfig[i].label}" onclick="updateMovieRating(${m.id}, ${i})"></button>`;
                     }
                     return `
                         <div class="saved-item">
                             <div class="saved-left">
                                 ${liveMovie.poster ? `<img class="saved-thumb" src="${liveMovie.poster}" alt="" onerror="this.style.display='none'">` : ""}
-                                <div>
+                                <div style="min-width: 0;">
                                     <h4>${m.title}</h4>
-                                    <span>★ ${m.rating} • ${m.year} • ${m.duration}</span>
+                                    <span>★ ${m.rating} • ${m.year}</span>
                                     ${m.oscar ? `<div><span class="saved-oscar">🏆 ${m.oscar}</span></div>` : ""}
                                 </div>
                             </div>
-                            <div class="mini-dots">${dots}</div>
+                            <div class="edit-rating-group">
+                                <div class="edit-dots">${dots}</div>
+                                <span class="edit-score-label" style="color: ${cfg.color};">${cfg.short}</span>
+                            </div>
                         </div>
                     `;
                 }).join("");
@@ -1432,6 +1480,7 @@
 
         function openToWatchModal() {
             modalTitle.textContent = "Посмотрю позже";
+            modalSubtitle.style.display = "none";
             if (toWatchMovies.length === 0) {
                 savedListEl.innerHTML = `<p style="color: var(--text-muted); font-size: 15px; text-align: center; padding: 24px 0;">Нажимай «+ Посмотрю» под фильмом, чтобы сохранить его на будущее.</p>`;
             } else {
@@ -1457,12 +1506,11 @@
 
         function resetApp() {
             seenIds.clear();
-            savedMovies.length = 0;
+            ratedMovies.length = 0;
             toWatchMovies.length = 0;
-            ratedCount = 0;
             lockedCurrentId = null;
             lockedNextId = null;
-            for (let key in hiddenTagWeights) delete hiddenTagWeights[key];
+            hiddenTagWeights = {};
             watchlistCount.textContent = "0";
             towatchCount.textContent = "0";
             modalBackdrop.classList.remove("open");
@@ -1479,7 +1527,7 @@
 
         document.getElementById("btn-skip").addEventListener("click", triggerSkip);
         document.getElementById("btn-towatch").addEventListener("click", triggerToWatch);
-        document.getElementById("open-watchlist").addEventListener("click", openWatchlistModal);
+        document.getElementById("open-watchlist").addEventListener("click", openRatedModal);
         document.getElementById("open-towatch").addEventListener("click", openToWatchModal);
         document.getElementById("close-modal").addEventListener("click", () => modalBackdrop.classList.remove("open"));
         modalBackdrop.addEventListener("click", (e) => {

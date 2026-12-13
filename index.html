@@ -1186,8 +1186,8 @@
             };
         }
 
-        async function fetchTmdbPage(path, page) {
-            const url = `${TMDB_BASE}${path}?api_key=${TMDB_API_KEY}&language=ru-RU&page=${page}&region=RU`;
+        async function fetchTmdbPage(path, page, extraParams = "") {
+            const url = `${TMDB_BASE}${path}?api_key=${TMDB_API_KEY}&language=ru-RU&page=${page}${extraParams}`;
             const res = await fetch(url);
             if (!res.ok) throw new Error("TMDB " + res.status);
             return res.json();
@@ -1200,25 +1200,28 @@
             const seen = new Set();
             const collected = [];
 
+            // jobs: [path, page, extraParams]
             const jobs = [];
-            // Много страниц → сотни фильмов
-            for (let p = 1; p <= 20; p++) jobs.push(["/movie/popular", p]);
-            for (let p = 1; p <= 15; p++) jobs.push(["/movie/top_rated", p]);
-            for (let p = 1; p <= 8; p++) jobs.push(["/movie/now_playing", p]);
-            for (let p = 1; p <= 8; p++) jobs.push(["/movie/upcoming", p]);
-            for (let p = 1; p <= 5; p++) jobs.push(["/trending/movie/week", p]);
-            for (let p = 1; p <= 5; p++) jobs.push(["/trending/movie/day", p]);
+            for (let p = 1; p <= 25; p++) jobs.push(["/movie/popular", p, ""]);
+            for (let p = 1; p <= 20; p++) jobs.push(["/movie/top_rated", p, ""]);
+            for (let p = 1; p <= 5; p++) jobs.push(["/trending/movie/week", p, ""]);
+            // discover даёт больше уникальных фильмов
+            for (let p = 1; p <= 15; p++) {
+                jobs.push(["/discover/movie", p, "&sort_by=popularity.desc&vote_count.gte=200"]);
+            }
+            for (let p = 1; p <= 10; p++) {
+                jobs.push(["/discover/movie", p, "&sort_by=vote_average.desc&vote_count.gte=500"]);
+            }
+            for (let p = 1; p <= 8; p++) {
+                jobs.push(["/discover/movie", p, "&sort_by=revenue.desc&vote_count.gte=100"]);
+            }
 
-            // Параллельно пачками по 6, чтобы быстрее и не упереться в лимиты
-            const chunkSize = 6;
+            const chunkSize = 5;
             for (let i = 0; i < jobs.length; i += chunkSize) {
                 const chunk = jobs.slice(i, i + chunkSize);
-                if (typeof statusText !== "undefined" && statusText) {
-                    statusText.textContent = `Загружаем фильмы... ${Math.min(i + chunkSize, jobs.length)}/${jobs.length}`;
-                }
-                const results = await Promise.all(chunk.map(async ([path, page]) => {
+                const results = await Promise.all(chunk.map(async ([path, page, extra]) => {
                     try {
-                        return await fetchTmdbPage(path, page);
+                        return await fetchTmdbPage(path, page, extra);
                     } catch (e) {
                         console.warn("TMDB page failed", path, page, e);
                         return null;
@@ -1233,12 +1236,18 @@
                         collected.push(mapTmdbMovie(m, collected.length));
                     }
                 }
+                if (typeof statusText !== "undefined" && statusText) {
+                    statusText.textContent = `Загружено фильмов: ${collected.length}...`;
+                }
+                // небольшая пауза, чтобы не словить rate limit
+                await new Promise(r => setTimeout(r, 150));
             }
 
             movieDatabase = collected;
             console.log("TMDB movies loaded:", movieDatabase.length);
             if (typeof statusText !== "undefined" && statusText) {
-                statusText.textContent = `Загружено фильмов: ${movieDatabase.length}`;
+                statusText.textContent = `Готово · ${movieDatabase.length} фильмов`;
+                setTimeout(() => updateStatusBanner(), 2000);
             }
             return movieDatabase.length;
         }

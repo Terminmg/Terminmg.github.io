@@ -243,6 +243,16 @@
             box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
         }
 
+        .series-pill {
+            background: rgba(56, 189, 248, 0.2);
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            color: #bae6fd;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 5px 10px;
+            border-radius: 999px;
+        }
+
         .match-pill {
             margin-left: auto;
             background: rgba(11, 13, 19, 0.82);
@@ -1816,7 +1826,15 @@
             878: ["фантастика", "научная фантастика", "будущее"],
             53: ["триллер", "напряжённый"],
             10752: ["военная", "исторический"],
-            37: ["вестерн"]
+            37: ["вестерн"],
+            // TV-specific
+            10759: ["экшен", "приключения", "динамичный"],
+            10765: ["фантастика", "фэнтези"],
+            10766: ["мелодрама", "сериалы"],
+            10767: ["ток-шоу"],
+            10768: ["военная", "политика"],
+            10763: ["новости"],
+            10764: ["реалити"]
         };
 
         const GRADIENT_PALETTE = [
@@ -1837,45 +1855,68 @@
             "linear-gradient(135deg, #1a0a2e, #2c1050)"
         ];
 
-        function mapTmdbMovie(m, index) {
-            const year = m.release_date ? Number(m.release_date.slice(0, 4)) : 0;
+        function mapTmdbMovie(m, index, mediaType) {
+            // mediaType: "movie" | "tv"
+            const isTv = mediaType === "tv" || m.media_type === "tv" || (!m.title && !!m.name);
+            const type = isTv ? "tv" : "movie";
+            const rawId = m.id;
+            const id = type + "_" + rawId;
+
+            const dateStr = isTv ? (m.first_air_date || "") : (m.release_date || "");
+            const year = dateStr ? Number(dateStr.slice(0, 4)) : 0;
             const tags = new Set();
             (m.genre_ids || []).forEach(gid => {
                 (TMDB_GENRE_MAP[gid] || []).forEach(t => tags.add(t));
             });
+            if (isTv) {
+                tags.add("сериал");
+                tags.add("сериалы");
+            } else {
+                tags.add("фильм");
+            }
 
-            // теги по году / эпохе
             if (year) {
                 if (year < 1970) {
-                    tags.add("классика");
-                    tags.add("ретро");
-                    tags.add("до 1970");
+                    tags.add("классика"); tags.add("ретро"); tags.add("до 1970");
                 } else if (year < 1980) {
-                    tags.add("классика");
-                    tags.add("ретро");
-                    tags.add("70-е");
+                    tags.add("классика"); tags.add("ретро"); tags.add("70-е");
                 } else if (year < 1990) {
-                    tags.add("80-е");
-                    tags.add("ретро");
+                    tags.add("80-е"); tags.add("ретро");
                 } else if (year < 2000) {
                     tags.add("90-е");
                 } else if (year < 2010) {
                     tags.add("2000-е");
                 } else if (year < 2020) {
-                    tags.add("2010-е");
-                    tags.add("современный");
+                    tags.add("2010-е"); tags.add("современный");
                 } else {
-                    tags.add("2020-е");
-                    tags.add("современный");
-                    tags.add("новинки");
+                    tags.add("2020-е"); tags.add("современный"); tags.add("новинки");
                 }
             }
 
-            if ((m.vote_average || 0) >= 8) tags.add("высокий рейтинг");
+            // оценки TMDB → теги
+            const va = m.vote_average || 0;
+            const vc = m.vote_count || 0;
+            if (va >= 9) {
+                tags.add("рейтинг 9+");
+                tags.add("высокий рейтинг");
+                tags.add("топ TMDB");
+            } else if (va >= 8) {
+                tags.add("рейтинг 8+");
+                tags.add("высокий рейтинг");
+            } else if (va >= 7) {
+                tags.add("рейтинг 7+");
+            } else if (va >= 6) {
+                tags.add("рейтинг 6+");
+            } else if (va > 0 && va < 5.5) {
+                tags.add("низкий рейтинг");
+            }
+            if (vc >= 10000) tags.add("много оценок");
+            else if (vc >= 2000) tags.add("известное");
+            else if (vc > 0 && vc < 200) tags.add("мало оценок");
+
             if (tags.has("фантастика") && tags.has("экшен")) tags.add("динамичный");
             if (tags.has("драма") && tags.has("комедия")) tags.add("душевный");
 
-            // стартовая сортировка: популярность × бонус за свежесть
             let recencyBoost = 1;
             if (year >= 2020) recencyBoost = 1.25;
             else if (year >= 2015) recencyBoost = 1.18;
@@ -1886,14 +1927,22 @@
             else recencyBoost = 0.75;
 
             const popularity = m.popularity || 0;
+            const title = isTv
+                ? (m.name || m.original_name || "Без названия")
+                : (m.title || m.original_title || "Без названия");
+            const enTitle = isTv
+                ? (m.original_name || m.name || "")
+                : (m.original_title || m.title || "");
 
             return {
-                id: m.id,
-                title: m.title || m.original_title || "Без названия",
-                enTitle: m.original_title || m.title || "",
+                id: id,
+                tmdbId: rawId,
+                mediaType: type,
+                title: title,
+                enTitle: enTitle,
                 wikiTitle: "",
                 year: year || "—",
-                duration: "",
+                duration: isTv ? "сериал" : "",
                 rating: m.vote_average ? m.vote_average.toFixed(1) : "—",
                 oscar: null,
                 desc: m.overview || "Описание скоро появится.",
@@ -1902,9 +1951,82 @@
                 gradient: GRADIENT_PALETTE[index % GRADIENT_PALETTE.length],
                 tmdb: true,
                 popularity,
-                voteCount: m.vote_count || 0,
+                voteCount: vc,
+                voteAverage: va,
+                certification: null,
                 sortScore: popularity * recencyBoost
             };
+        }
+
+        function normalizeAgeTag(cert) {
+            if (!cert) return null;
+            const c = String(cert).trim().toUpperCase();
+            // RU / common
+            if (/^0\+?$|^G$|^TV-Y$|^AL$/.test(c)) return "0+";
+            if (/^6\+?$|^PG$|^TV-Y7$|^TV-G$/.test(c)) return "6+";
+            if (/^12\+?$|^PG-13$|^TV-PG$|^12$/.test(c)) return "12+";
+            if (/^16\+?$|^R$|^TV-14$|^16$|^15$|^14\+?$/.test(c)) return "16+";
+            if (/^18\+?$|^NC-17$|^TV-MA$|^18$|^X$/.test(c)) return "18+";
+            // raw fallback if already like 12+
+            if (/^\d{1,2}\+$/.test(c)) return c.toLowerCase().replace(/(\d+)/, (m) => m); // keep
+            if (/^\d{1,2}\+$/.test(cert.trim())) return cert.trim();
+            return null;
+        }
+
+        async function enrichAgeRating(movie) {
+            if (!movie || !movie.tmdbId || movie.certification) return movie;
+            try {
+                let cert = null;
+                if (movie.mediaType === "tv") {
+                    const url = `${TMDB_BASE}/tv/${movie.tmdbId}/content_ratings?api_key=${TMDB_API_KEY}`;
+                    const res = await fetch(url);
+                    if (res.ok) {
+                        const data = await res.json();
+                        const results = data.results || [];
+                        const ru = results.find(r => r.iso_3166_1 === "RU");
+                        const us = results.find(r => r.iso_3166_1 === "US");
+                        const any = ru || us || results[0];
+                        cert = any && (any.rating || any.certification);
+                    }
+                } else {
+                    const url = `${TMDB_BASE}/movie/${movie.tmdbId}/release_dates?api_key=${TMDB_API_KEY}`;
+                    const res = await fetch(url);
+                    if (res.ok) {
+                        const data = await res.json();
+                        const results = data.results || [];
+                        const pick = (iso) => {
+                            const block = results.find(r => r.iso_3166_1 === iso);
+                            if (!block || !block.release_dates) return null;
+                            const withCert = block.release_dates.find(d => d.certification && d.certification.trim());
+                            return withCert ? withCert.certification : null;
+                        };
+                        cert = pick("RU") || pick("US") || pick("GB");
+                        if (!cert) {
+                            for (const block of results) {
+                                const withCert = (block.release_dates || []).find(d => d.certification && d.certification.trim());
+                                if (withCert) { cert = withCert.certification; break; }
+                            }
+                        }
+                    }
+                }
+                const ageTag = normalizeAgeTag(cert);
+                movie.certification = ageTag || (cert ? String(cert).trim() : "—");
+                if (ageTag) {
+                    if (!movie.tags) movie.tags = [];
+                    if (!movie.tags.includes(ageTag)) movie.tags.push(ageTag);
+                    if (!movie.tags.includes("возрастной рейтинг")) movie.tags.push("возрастной рейтинг");
+                    // soft groups for recommendations
+                    if (ageTag === "0+" || ageTag === "6+") {
+                        if (!movie.tags.includes("для всей семьи")) movie.tags.push("для всей семьи");
+                    }
+                    if (ageTag === "18+") {
+                        if (!movie.tags.includes("для взрослых")) movie.tags.push("для взрослых");
+                    }
+                }
+            } catch (e) {
+                console.warn("age rating failed", movie.id, e);
+            }
+            return movie;
         }
 
         async function fetchTmdbPage(path, page, extraParams = "") {
@@ -1918,25 +2040,32 @@
         const tmdbIdSet = new Set();
         let tmdbLoadBusy = false;
         // очередь источников: [path, extraParams, nextPage, maxPage]
+        // [path, extra, nextPage, maxPage, mediaType]
         const tmdbSources = [
-            ["/movie/popular", "", 1, 40],
-            ["/trending/movie/week", "", 1, 10],
-            ["/movie/top_rated", "", 1, 30],
-            ["/discover/movie", "&sort_by=popularity.desc&vote_count.gte=200", 1, 25],
-            ["/discover/movie", "&sort_by=vote_average.desc&vote_count.gte=500", 1, 15],
-            ["/discover/movie", "&sort_by=revenue.desc&vote_count.gte=100", 1, 12]
+            ["/movie/popular", "", 1, 25, "movie"],
+            ["/tv/popular", "", 1, 20, "tv"],
+            ["/trending/movie/week", "", 1, 8, "movie"],
+            ["/trending/tv/week", "", 1, 8, "tv"],
+            ["/movie/top_rated", "", 1, 20, "movie"],
+            ["/tv/top_rated", "", 1, 15, "tv"],
+            ["/discover/movie", "&sort_by=popularity.desc&vote_count.gte=200", 1, 20, "movie"],
+            ["/discover/tv", "&sort_by=popularity.desc&vote_count.gte=100", 1, 15, "tv"],
+            ["/discover/movie", "&sort_by=vote_average.desc&vote_count.gte=500", 1, 12, "movie"],
+            ["/discover/tv", "&sort_by=vote_average.desc&vote_count.gte=200", 1, 10, "tv"]
         ];
         let tmdbSourceIndex = 0;
 
-        function ingestTmdbResults(results) {
+        function ingestTmdbResults(results, mediaType) {
             let added = 0;
             for (const m of (results || [])) {
-                if (!m.id || tmdbIdSet.has(m.id)) continue;
+                const type = mediaType || (m.media_type === "tv" ? "tv" : "movie");
+                const key = type + "_" + m.id;
+                if (!m.id || tmdbIdSet.has(key)) continue;
                 if (!m.poster_path) continue;
-                if ((m.vote_count || 0) < 80) continue;
-                if (!m.overview || m.overview.length < 20) continue;
-                tmdbIdSet.add(m.id);
-                movieDatabase.push(mapTmdbMovie(m, movieDatabase.length));
+                if ((m.vote_count || 0) < 50) continue;
+                if (!m.overview || m.overview.length < 15) continue;
+                tmdbIdSet.add(key);
+                movieDatabase.push(mapTmdbMovie(m, movieDatabase.length, type));
                 added++;
             }
             return added;
@@ -1951,14 +2080,14 @@
                 let fetched = 0;
                 while (fetched < pagesToFetch && tmdbSourceIndex < tmdbSources.length) {
                     const src = tmdbSources[tmdbSourceIndex];
-                    const [path, extra, page, maxPage] = src;
+                    const [path, extra, page, maxPage, mediaType] = src;
                     if (page > maxPage) {
                         tmdbSourceIndex++;
                         continue;
                     }
                     try {
                         const data = await fetchTmdbPage(path, page, extra);
-                        addedTotal += ingestTmdbResults(data && data.results);
+                        addedTotal += ingestTmdbResults(data && data.results, mediaType);
                     } catch (e) {
                         console.warn("TMDB page failed", path, page, e);
                     }
@@ -2000,7 +2129,7 @@
             tmdbIdSet.clear();
             tmdbSourceIndex = 0;
             tmdbSources.forEach(s => { s[2] = 1; });
-            await fetchNextTmdbBatch(2);
+            await fetchNextTmdbBatch(4);
             shuffleStartDeck();
             if (typeof statusText !== "undefined" && statusText) {
                 statusText.textContent = `Готово · ${movieDatabase.length} фильмов`;
@@ -2604,6 +2733,7 @@
                         onerror="this.classList.remove('loaded')"
                     >
                     <div class="card-badges-top">
+                        ${movie.mediaType === "tv" ? `<div class="series-pill">Сериал</div>` : ""}
                         ${movie.oscar ? `<div class="oscar-pill">🏆 ${movie.oscar}</div>` : ""}
                         ${showRecBadge ? `<div class="match-pill">✦ Похоже на любимые</div>` : ""}
                     </div>
@@ -2613,7 +2743,7 @@
                             <span>★ ${movie.rating}</span>
                             <span>•</span>
                             <span>${movie.year}</span>
-                            <span class="movie-duration">• ${movie.duration}</span>
+                            ${movie.duration ? `<span class="movie-duration">• ${movie.duration}</span>` : ""}
                         </div>
                         <div class="movie-title">${movie.title}</div>
                         <div class="movie-desc">${movie.desc}</div>
@@ -2689,32 +2819,51 @@
             try {
                 let data = detailCache[movie.id];
                 if (!data) {
-                    const url = `${TMDB_BASE}/movie/${movie.id}?api_key=${TMDB_API_KEY}&language=ru-RU&append_to_response=credits`;
+                    const kind = movie.mediaType === "tv" ? "tv" : "movie";
+                    const tmdbId = movie.tmdbId || movie.id;
+                    const url = `${TMDB_BASE}/${kind}/${tmdbId}?api_key=${TMDB_API_KEY}&language=ru-RU&append_to_response=credits`;
                     const res = await fetch(url);
                     if (!res.ok) throw new Error("details " + res.status);
                     data = await res.json();
                     detailCache[movie.id] = data;
                 }
 
-                const year = (data.release_date || "").slice(0, 4) || movie.year || "—";
-                const runtime = data.runtime ? `${data.runtime} мин` : (movie.duration || "");
+                const isTv = movie.mediaType === "tv";
+                const year = ((isTv ? data.first_air_date : data.release_date) || "").slice(0, 4) || movie.year || "—";
+                let runtime = "";
+                if (isTv) {
+                    const seasons = data.number_of_seasons;
+                    const episodes = data.number_of_episodes;
+                    if (seasons) runtime = seasons + " сез." + (episodes ? ` · ${episodes} эп.` : "");
+                    else runtime = "сериал";
+                } else if (data.runtime) {
+                    runtime = data.runtime + " мин";
+                } else {
+                    runtime = movie.duration || "";
+                }
                 const rating = data.vote_average ? data.vote_average.toFixed(1) : movie.rating;
                 const genres = (data.genres || []).map(g => g.name).join(", ");
+                const typeLabel = isTv ? "Сериал" : "Фильм";
+                await enrichAgeRating(movie);
+                const age = movie.certification && movie.certification !== "—" ? movie.certification : "";
                 document.getElementById("detail-meta").textContent =
-                    [year, runtime, rating !== "—" ? `★ ${rating}` : "", genres].filter(Boolean).join(" · ");
+                    [typeLabel, year, runtime, rating !== "—" ? `★ ${rating}` : "", age, genres].filter(Boolean).join(" · ");
 
                 if (data.poster_path) {
                     document.getElementById("detail-poster").src = TMDB_IMG + data.poster_path;
                 }
 
                 const directors = (data.credits && data.credits.crew || [])
-                    .filter(p => p.job === "Director")
-                    .map(p => p.name);
-                const writers = (data.credits && data.credits.crew || [])
-                    .filter(p => p.job === "Screenplay" || p.job === "Writer")
+                    .filter(p => p.job === "Director" || p.job === "Executive Producer")
                     .map(p => p.name)
                     .filter((v, i, a) => a.indexOf(v) === i)
                     .slice(0, 4);
+                const writers = (data.credits && data.credits.crew || [])
+                    .filter(p => p.job === "Screenplay" || p.job === "Writer" || p.job === "Creator")
+                    .map(p => p.name)
+                    .filter((v, i, a) => a.indexOf(v) === i)
+                    .slice(0, 4);
+                const creators = (data.created_by || []).map(p => p.name);
                 const cast = (data.credits && data.credits.cast || []).slice(0, 8);
 
                 const tags = (movie.tags || []).slice(0, 10);
@@ -2722,8 +2871,11 @@
                 if (data.overview || movie.desc) {
                     htmlBody += `<div class="detail-section"><h4>Описание</h4><p>${data.overview || movie.desc}</p></div>`;
                 }
+                if (creators && creators.length) {
+                    htmlBody += `<div class="detail-section"><h4>Создатели</h4><p>${creators.join(", ")}</p></div>`;
+                }
                 if (directors.length) {
-                    htmlBody += `<div class="detail-section"><h4>Режиссёр</h4><p>${directors.join(", ")}</p></div>`;
+                    htmlBody += `<div class="detail-section"><h4>${isTv ? "Продюсеры / режиссура" : "Режиссёр"}</h4><p>${directors.join(", ")}</p></div>`;
                 }
                 if (writers.length) {
                     htmlBody += `<div class="detail-section"><h4>Сценарий</h4><p>${writers.join(", ")}</p></div>`;
@@ -2752,6 +2904,9 @@
         }
 
         function setupDrag(card, movie) {
+            // подтягиваем возрастной рейтинг для верхней карточки
+            enrichAgeRating(movie);
+
             let startX = 0;
             let startY = 0;
             let currentX = 0;
@@ -3129,16 +3284,22 @@
         }
 
         async function searchTmdbAndMerge(query) {
-            // дополнительно ищем на TMDB, если в локальной базе мало результатов
             try {
-                const data = await fetchTmdbPage("/search/movie", 1, `&query=${encodeURIComponent(query)}`);
-                if (!data || !data.results) return;
                 let added = 0;
-                for (const m of data.results) {
-                    if (!m.id || !m.poster_path) continue;
-                    if (movieDatabase.some(x => x.id === m.id)) continue;
-                    movieDatabase.push(mapTmdbMovie(m, movieDatabase.length));
-                    added++;
+                for (const [path, type] of [["/search/movie", "movie"], ["/search/tv", "tv"]]) {
+                    try {
+                        const data = await fetchTmdbPage(path, 1, `&query=${encodeURIComponent(query)}`);
+                        for (const m of (data && data.results) || []) {
+                            if (!m.id || !m.poster_path) continue;
+                            const key = type + "_" + m.id;
+                            if (tmdbIdSet.has(key) || movieDatabase.some(x => x.id === key)) continue;
+                            tmdbIdSet.add(key);
+                            movieDatabase.push(mapTmdbMovie(m, movieDatabase.length, type));
+                            added++;
+                        }
+                    } catch (e) {
+                        console.warn("TMDB search failed", path, e);
+                    }
                 }
                 if (added > 0) renderSearchResults(query);
             } catch (e) {

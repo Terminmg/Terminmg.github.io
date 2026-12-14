@@ -1735,6 +1735,7 @@
                 </div>
 
                 <p class="auth-note">Твои оценки и списки синхронизируются между устройствами.</p>
+                <button class="logout-btn" id="btn-reset-likes" type="button" style="background:rgba(251,191,36,0.12);border-color:rgba(251,191,36,0.4);color:#fcd34d;margin-bottom:10px;">Сбросить все оценки</button>
                 <button class="logout-btn" id="btn-logout">Выйти из аккаунта</button>
             </div>
         </div>
@@ -3400,6 +3401,19 @@
             renderCards();
         }
 
+        function resetAllLikes() {
+            const total = ratedMovies.length + toWatchMovies.length;
+            if (total === 0) {
+                alert("Сбрасывать нечего — оценок и списка «Посмотрю» пока нет.");
+                return;
+            }
+            const ok = confirm(
+                `Сбросить все оценки и список «Посмотрю»?\n\nСейчас: оценено ${ratedMovies.length}, в «Посмотрю» ${toWatchMovies.length}.\nЛента начнётся заново.`
+            );
+            if (!ok) return;
+            resetApp();
+        }
+
         rateCircles.forEach(btn => {
             const score = Number(btn.dataset.score);
             btn.addEventListener("mouseenter", () => highlightCircle(score));
@@ -3434,6 +3448,7 @@
         // Auth & profile
         btnLogin.addEventListener("click", loginWithGoogle);
         userChip.addEventListener("click", openProfileModal);
+        document.getElementById("btn-reset-likes").addEventListener("click", resetAllLikes);
         document.getElementById("btn-logout").addEventListener("click", logout);
         document.getElementById("close-profile").addEventListener("click", () => profileBackdrop.classList.remove("open"));
         profileBackdrop.addEventListener("click", (e) => {

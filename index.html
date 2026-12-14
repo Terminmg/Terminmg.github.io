@@ -1533,10 +1533,6 @@
                 </div>
             </div>
 
-            <div class="secondary-actions">
-                <button class="action-pill-btn skip" id="btn-skip">Пропустить</button>
-                <button class="action-pill-btn towatch" id="btn-towatch">+ Посмотрю</button>
-            </div>
         </div>
     </main>
 
@@ -1782,68 +1778,96 @@
             return res.json();
         }
 
+        // ========== Ленивая подгрузка TMDB ==========
+        const tmdbIdSet = new Set();
+        let tmdbLoadBusy = false;
+        // очередь источников: [path, extraParams, nextPage, maxPage]
+        const tmdbSources = [
+            ["/movie/popular", "", 1, 40],
+            ["/trending/movie/week", "", 1, 10],
+            ["/movie/top_rated", "", 1, 30],
+            ["/discover/movie", "&sort_by=popularity.desc&vote_count.gte=200", 1, 25],
+            ["/discover/movie", "&sort_by=vote_average.desc&vote_count.gte=500", 1, 15],
+            ["/discover/movie", "&sort_by=revenue.desc&vote_count.gte=100", 1, 12]
+        ];
+        let tmdbSourceIndex = 0;
+
+        function ingestTmdbResults(results) {
+            let added = 0;
+            for (const m of (results || [])) {
+                if (!m.id || tmdbIdSet.has(m.id)) continue;
+                if (!m.poster_path) continue;
+                if ((m.vote_count || 0) < 80) continue;
+                if (!m.overview || m.overview.length < 20) continue;
+                tmdbIdSet.add(m.id);
+                movieDatabase.push(mapTmdbMovie(m, movieDatabase.length));
+                added++;
+            }
+            return added;
+        }
+
+        async function fetchNextTmdbBatch(pagesToFetch = 2) {
+            if (tmdbLoadBusy) return 0;
+            if (tmdbSourceIndex >= tmdbSources.length) return 0;
+            tmdbLoadBusy = true;
+            let addedTotal = 0;
+            try {
+                let fetched = 0;
+                while (fetched < pagesToFetch && tmdbSourceIndex < tmdbSources.length) {
+                    const src = tmdbSources[tmdbSourceIndex];
+                    const [path, extra, page, maxPage] = src;
+                    if (page > maxPage) {
+                        tmdbSourceIndex++;
+                        continue;
+                    }
+                    try {
+                        const data = await fetchTmdbPage(path, page, extra);
+                        addedTotal += ingestTmdbResults(data && data.results);
+                    } catch (e) {
+                        console.warn("TMDB page failed", path, page, e);
+                    }
+                    src[2] = page + 1; // next page
+                    if (src[2] > maxPage) tmdbSourceIndex++;
+                    fetched++;
+                }
+                // лёгкая сортировка только «хвоста» не трогаем уже показанный порядок сильно:
+                // при первой загрузке отсортируем целиком
+                if (movieDatabase.length <= 60) {
+                    movieDatabase.sort((a, b) => (b.sortScore || 0) - (a.sortScore || 0));
+                }
+            } finally {
+                tmdbLoadBusy = false;
+            }
+            console.log("TMDB batch +", addedTotal, "total", movieDatabase.length);
+            return addedTotal;
+        }
+
         async function loadMoviesFromTmdb() {
+            // старт: всего ~2 страницы популярного
             if (typeof statusText !== "undefined" && statusText) {
                 statusText.textContent = "Загружаем фильмы...";
             }
-            const seen = new Set();
-            const collected = [];
-
-            // jobs: [path, page, extraParams]
-            const jobs = [];
-            for (let p = 1; p <= 25; p++) jobs.push(["/movie/popular", p, ""]);
-            for (let p = 1; p <= 20; p++) jobs.push(["/movie/top_rated", p, ""]);
-            for (let p = 1; p <= 5; p++) jobs.push(["/trending/movie/week", p, ""]);
-            // discover даёт больше уникальных фильмов
-            for (let p = 1; p <= 15; p++) {
-                jobs.push(["/discover/movie", p, "&sort_by=popularity.desc&vote_count.gte=200"]);
-            }
-            for (let p = 1; p <= 10; p++) {
-                jobs.push(["/discover/movie", p, "&sort_by=vote_average.desc&vote_count.gte=500"]);
-            }
-            for (let p = 1; p <= 8; p++) {
-                jobs.push(["/discover/movie", p, "&sort_by=revenue.desc&vote_count.gte=100"]);
-            }
-
-            const chunkSize = 5;
-            for (let i = 0; i < jobs.length; i += chunkSize) {
-                const chunk = jobs.slice(i, i + chunkSize);
-                const results = await Promise.all(chunk.map(async ([path, page, extra]) => {
-                    try {
-                        return await fetchTmdbPage(path, page, extra);
-                    } catch (e) {
-                        console.warn("TMDB page failed", path, page, e);
-                        return null;
-                    }
-                }));
-                for (const data of results) {
-                    if (!data || !data.results) continue;
-                    for (const m of data.results) {
-                        if (!m.id || seen.has(m.id)) continue;
-                        if (!m.poster_path) continue;
-                        // отсекаем совсем неизвестное
-                        if ((m.vote_count || 0) < 80) continue;
-                        if (!m.overview || m.overview.length < 20) continue;
-                        seen.add(m.id);
-                        collected.push(mapTmdbMovie(m, collected.length));
-                    }
-                }
-                if (typeof statusText !== "undefined" && statusText) {
-                    statusText.textContent = `Загружено фильмов: ${collected.length}...`;
-                }
-                // небольшая пауза, чтобы не словить rate limit
-                await new Promise(r => setTimeout(r, 150));
-            }
-
-            // Популярные + чуть более новые — в начало (без оценок)
-            collected.sort((a, b) => (b.sortScore || 0) - (a.sortScore || 0));
-            movieDatabase = collected;
-            console.log("TMDB movies loaded:", movieDatabase.length, "| top:", movieDatabase.slice(0, 5).map(m => m.title));
+            movieDatabase = [];
+            tmdbIdSet.clear();
+            tmdbSourceIndex = 0;
+            tmdbSources.forEach(s => { s[2] = 1; });
+            await fetchNextTmdbBatch(2);
             if (typeof statusText !== "undefined" && statusText) {
                 statusText.textContent = `Готово · ${movieDatabase.length} фильмов`;
-                setTimeout(() => updateStatusBanner(), 2000);
+                setTimeout(() => updateStatusBanner(), 1500);
             }
             return movieDatabase.length;
+        }
+
+        async function maybeLoadMoreMovies() {
+            const remaining = movieDatabase.filter(m => !seenIds.has(m.id)).length;
+            if (remaining > 12) return;
+            if (tmdbSourceIndex >= tmdbSources.length) return;
+            await fetchNextTmdbBatch(2);
+            // если после подгрузки карточек нет на экране — перерисовать
+            if (cardStack && cardStack.children.length === 0 && movieDatabase.length) {
+                renderCards();
+            }
         }
 
         async function fetchItunesPoster(movie) {
@@ -2578,6 +2602,7 @@
 
             setTimeout(() => {
                 renderCards();
+                maybeLoadMoreMovies();
             }, 260);
         }
 
@@ -2601,6 +2626,7 @@
 
             setTimeout(() => {
                 renderCards();
+                maybeLoadMoreMovies();
             }, 240);
         }
 
@@ -2629,6 +2655,7 @@
 
             setTimeout(() => {
                 renderCards();
+                maybeLoadMoreMovies();
             }, 240);
         }
 
@@ -2943,8 +2970,6 @@
             btn.addEventListener("click", () => triggerRatingByScore(score));
         });
 
-        document.getElementById("btn-skip").addEventListener("click", triggerSkip);
-        document.getElementById("btn-towatch").addEventListener("click", triggerToWatch);
         document.getElementById("open-watchlist").addEventListener("click", openRatedModal);
         document.getElementById("open-towatch").addEventListener("click", openToWatchModal);
         document.getElementById("close-modal").addEventListener("click", () => modalBackdrop.classList.remove("open"));

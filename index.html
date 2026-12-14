@@ -3255,7 +3255,7 @@
                 let rateBtns = "";
                 for (let i = 1; i <= 5; i++) {
                     const active = score === i ? "active-score" : "";
-                    rateBtns += `<button class="search-rate-btn s${i} ${active}" title="${ratingConfig[i].label}" onclick="rateMovieFromSearch(${m.id}, ${i})">${i}</button>`;
+                    rateBtns += `<button class="search-rate-btn s${i} ${active}" title="${ratingConfig[i].label}" onclick="rateMovieFromSearch('${m.id}', ${i})">${i}</button>`;
                 }
                 let badge = "";
                 if (score) {
@@ -3277,7 +3277,7 @@
                         </div>
                         <div class="search-result-actions">
                             ${rateBtns}
-                            ${!score && !inToWatch ? `<button class="search-towatch-mini" onclick="addToWatchFromSearch(${m.id})">+ Посмотрю</button>` : ""}
+                            ${!score && !inToWatch ? `<button class="search-towatch-mini" onclick="addToWatchFromSearch('${m.id}')">+ Посмотрю</button>` : ""}
                         </div>
                     </div>
                 `;
@@ -3331,7 +3331,7 @@
                     let dots = "";
                     for (let i = 1; i <= 5; i++) {
                         const isActive = i === m.userScore;
-                        dots += `<button class="edit-dot-btn ${isActive ? "active s" + i : ""}" title="${ratingConfig[i].label}" onclick="updateMovieRating(${m.id}, ${i})"></button>`;
+                        dots += `<button class="edit-dot-btn ${isActive ? "active s" + i : ""}" title="${ratingConfig[i].label}" onclick="updateMovieRating('${m.id}', ${i})"></button>`;
                     }
                     return `
                         <div class="saved-item">
@@ -3346,7 +3346,7 @@
                             <div class="edit-rating-group">
                                 <div class="edit-dots">${dots}</div>
                                 <span class="edit-score-label" style="color: ${cfg.color};">${cfg.short}</span>
-                                <button class="remove-rating-btn" onclick="removeMovieRating(${m.id})">Убрать</button>
+                                <button class="remove-rating-btn" onclick="removeMovieRating('${m.id}')">Убрать</button>
                             </div>
                         </div>
                     `;
@@ -3373,7 +3373,7 @@
                                     ${m.oscar ? `<div><span class="saved-oscar">🏆 ${m.oscar}</span></div>` : ""}
                                 </div>
                             </div>
-                            <button class="remove-towatch-btn" onclick="removeFromToWatch(${m.id})">Убрать</button>
+                            <button class="remove-towatch-btn" onclick="removeFromToWatch('${m.id}')">Убрать</button>
                         </div>
                     `;
                 }).join("");

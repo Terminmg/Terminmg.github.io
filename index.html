@@ -1481,6 +1481,125 @@
             color: var(--text-muted);
         }
 
+
+        /* ===== Movie details sheet ===== */
+        .detail-backdrop {
+            position: fixed;
+            inset: 0;
+            z-index: 90;
+            background: rgba(0,0,0,0.65);
+            display: none;
+            align-items: flex-end;
+            justify-content: center;
+        }
+        .detail-backdrop.open { display: flex; }
+        .detail-sheet {
+            width: 100%;
+            max-width: 520px;
+            max-height: 88dvh;
+            background: #12151f;
+            border-radius: 22px 22px 0 0;
+            border: 1px solid rgba(255,255,255,0.12);
+            border-bottom: none;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            animation: sheetUp 0.28s ease;
+        }
+        @keyframes sheetUp {
+            from { transform: translateY(40%); opacity: 0.6; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .detail-handle {
+            width: 42px;
+            height: 4px;
+            border-radius: 99px;
+            background: rgba(255,255,255,0.25);
+            margin: 10px auto 6px;
+        }
+        .detail-header {
+            display: flex;
+            gap: 14px;
+            padding: 8px 18px 14px;
+            align-items: flex-start;
+        }
+        .detail-poster {
+            width: 92px;
+            height: 138px;
+            border-radius: 10px;
+            object-fit: cover;
+            background: #1f2433;
+            flex-shrink: 0;
+        }
+        .detail-title {
+            font-size: 18px;
+            font-weight: 800;
+            line-height: 1.25;
+            margin-bottom: 6px;
+        }
+        .detail-meta {
+            font-size: 13px;
+            color: var(--text-muted);
+            line-height: 1.45;
+        }
+        .detail-body {
+            padding: 0 18px 20px;
+            overflow-y: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+        .detail-section {
+            margin-top: 14px;
+        }
+        .detail-section h4 {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+        .detail-section p {
+            font-size: 14px;
+            line-height: 1.5;
+            color: #e5e7eb;
+        }
+        .detail-chips {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .detail-chip {
+            font-size: 12px;
+            padding: 5px 10px;
+            border-radius: 999px;
+            background: rgba(139,92,246,0.15);
+            border: 1px solid rgba(139,92,246,0.35);
+            color: #ddd6fe;
+        }
+        .detail-cast {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .detail-cast-row {
+            font-size: 13.5px;
+            color: #e5e7eb;
+        }
+        .detail-cast-row span {
+            color: var(--text-muted);
+        }
+        .detail-close {
+            margin: 8px 18px 16px;
+            width: calc(100% - 36px);
+            border: none;
+            border-radius: 14px;
+            padding: 12px;
+            font-weight: 700;
+            font-size: 14.5px;
+            background: rgba(255,255,255,0.08);
+            color: #fff;
+            cursor: pointer;
+        }
+
     </style>
 </head>
 <body>
@@ -1646,6 +1765,23 @@
                 <button class="onboard-btn ghost" id="onboard-skip">Пропустить</button>
                 <button class="onboard-btn primary" id="onboard-next">Далее</button>
             </div>
+        </div>
+    </div>
+
+
+    <!-- Детали фильма -->
+    <div class="detail-backdrop" id="detail-backdrop">
+        <div class="detail-sheet" id="detail-sheet">
+            <div class="detail-handle"></div>
+            <div class="detail-header">
+                <img class="detail-poster" id="detail-poster" alt="">
+                <div style="min-width:0;flex:1;">
+                    <div class="detail-title" id="detail-title">—</div>
+                    <div class="detail-meta" id="detail-meta">—</div>
+                </div>
+            </div>
+            <div class="detail-body" id="detail-body"></div>
+            <button class="detail-close" id="detail-close">Закрыть</button>
         </div>
     </div>
 
@@ -1830,16 +1966,29 @@
                     if (src[2] > maxPage) tmdbSourceIndex++;
                     fetched++;
                 }
-                // лёгкая сортировка только «хвоста» не трогаем уже показанный порядок сильно:
-                // при первой загрузке отсортируем целиком
-                if (movieDatabase.length <= 60) {
-                    movieDatabase.sort((a, b) => (b.sortScore || 0) - (a.sortScore || 0));
-                }
+                // новые порции не пересортировываем целиком — порядок уже «живой»
             } finally {
                 tmdbLoadBusy = false;
             }
             console.log("TMDB batch +", addedTotal, "total", movieDatabase.length);
             return addedTotal;
+        }
+
+        function shuffleStartDeck() {
+            // популярность важна, но старт каждый раз разный
+            movieDatabase.forEach(m => {
+                m._startKey = (m.sortScore || m.popularity || 0) * (0.45 + Math.random() * 0.9)
+                    + Math.random() * 40;
+            });
+            movieDatabase.sort((a, b) => (b._startKey || 0) - (a._startKey || 0));
+            // дополнительно перемешаем первые 15 позиций (Fisher-Yates на префиксе)
+            const n = Math.min(15, movieDatabase.length);
+            for (let i = n - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                const tmp = movieDatabase[i];
+                movieDatabase[i] = movieDatabase[j];
+                movieDatabase[j] = tmp;
+            }
         }
 
         async function loadMoviesFromTmdb() {
@@ -1852,6 +2001,7 @@
             tmdbSourceIndex = 0;
             tmdbSources.forEach(s => { s[2] = 1; });
             await fetchNextTmdbBatch(2);
+            shuffleStartDeck();
             if (typeof statusText !== "undefined" && statusText) {
                 statusText.textContent = `Готово · ${movieDatabase.length} фильмов`;
                 setTimeout(() => updateStatusBanner(), 1500);
@@ -2310,13 +2460,12 @@
 
         function pickNextWithRandom(rest) {
             if (rest.length === 0) return null;
-            // топ-кандидаты с учётом релевантности + рандома
-            const topN = Math.min(8, rest.length);
+            // шире пул в начале, чтобы не одни и те же хиты
+            const topN = Math.min(ratedMovies.length === 0 ? 14 : 10, rest.length);
             const pool = rest.slice(0, topN);
-            // взвешенный выбор: выше в списке — чаще, но не всегда №1
             let total = 0;
             const weights = pool.map((_, i) => {
-                const w = topN - i;
+                const w = (topN - i) * (topN - i); // чуть сильнее вес верха, но не абсолютный
                 total += w;
                 return w;
             });
@@ -2337,9 +2486,13 @@
             }
 
             if (!lockedCurrentId || !remaining.some(m => m.id === lockedCurrentId)) {
-                lockedCurrentId = lockedNextId && remaining.some(m => m.id === lockedNextId)
-                    ? lockedNextId
-                    : remaining[0].id;
+                if (lockedNextId && remaining.some(m => m.id === lockedNextId)) {
+                    lockedCurrentId = lockedNextId;
+                } else {
+                    // первая карточка тоже из случайного пула, не всегда №1 базы
+                    const firstPick = pickNextWithRandom(remaining) || remaining[0];
+                    lockedCurrentId = firstPick.id;
+                }
                 lockedNextId = null;
             }
 
@@ -2349,10 +2502,10 @@
             if (ratedMovies.length > 0) {
                 rest.sort((a, b) => computeMovieRelevance(b) - computeMovieRelevance(a));
             } else {
-                // без оценок: популярность + лёгкий рандом
+                // без оценок: сильный рандом + популярность
                 rest.sort((a, b) => {
-                    const sa = (a.sortScore || a.popularity || 0) + Math.random() * 8;
-                    const sb = (b.sortScore || b.popularity || 0) + Math.random() * 8;
+                    const sa = (a.sortScore || a.popularity || 0) * (0.5 + Math.random()) + Math.random() * 50;
+                    const sb = (b.sortScore || b.popularity || 0) * (0.5 + Math.random()) + Math.random() * 50;
                     return sb - sa;
                 });
             }
@@ -2475,13 +2628,14 @@
         }
 
         function getScoreFromDrag(dx, dy) {
-            // только влево/вправо; вертикаль игнорируем
-            if (Math.abs(dy) > Math.abs(dx) * 1.2) return null;
-
+            // вертикаль — детали фильма
+            if (Math.abs(dy) > 90 && Math.abs(dy) > Math.abs(dx) * 1.15) {
+                return "details";
+            }
+            // горизонталь — оценка / посмотрю
             if (dx <= -145) return 1;
             if (dx < -50) return 2;
-            // сильный свайп вправо = «Посмотрю» (как кнопка)
-            if (dx >= 145) return "towatch";
+            if (dx >= 145) return 5; // 5 + «Посмотрю» через applyRating
             if (dx > 50) return 4;
             return null;
         }
@@ -2498,6 +2652,13 @@
                 stampEl.style.opacity = Math.min(progress, 1);
                 return;
             }
+            if (score === "details") {
+                stampEl.innerHTML = `<span style="font-size:13px;font-weight:800;letter-spacing:0.3px;">Подробнее</span>`;
+                stampEl.style.color = "#93c5fd";
+                stampEl.style.borderColor = "rgba(147,197,253,0.7)";
+                stampEl.style.opacity = Math.min(progress, 1);
+                return;
+            }
             const cfg = ratingConfig[score];
             if (!cfg) {
                 stampEl.style.opacity = 0;
@@ -2511,6 +2672,83 @@
             stampEl.style.color = cfg.color;
             stampEl.style.borderColor = cfg.color;
             stampEl.style.opacity = Math.min(progress, 1);
+        }
+
+
+        const detailBackdrop = document.getElementById("detail-backdrop");
+        const detailCache = {};
+
+        async function openMovieDetails(movie) {
+            if (!movie) return;
+            document.getElementById("detail-title").textContent = movie.title || "—";
+            document.getElementById("detail-poster").src = movie.poster || "";
+            document.getElementById("detail-meta").textContent = "Загружаем...";
+            document.getElementById("detail-body").innerHTML = `<p class="profile-empty">Загрузка сведений...</p>`;
+            detailBackdrop.classList.add("open");
+
+            try {
+                let data = detailCache[movie.id];
+                if (!data) {
+                    const url = `${TMDB_BASE}/movie/${movie.id}?api_key=${TMDB_API_KEY}&language=ru-RU&append_to_response=credits`;
+                    const res = await fetch(url);
+                    if (!res.ok) throw new Error("details " + res.status);
+                    data = await res.json();
+                    detailCache[movie.id] = data;
+                }
+
+                const year = (data.release_date || "").slice(0, 4) || movie.year || "—";
+                const runtime = data.runtime ? `${data.runtime} мин` : (movie.duration || "");
+                const rating = data.vote_average ? data.vote_average.toFixed(1) : movie.rating;
+                const genres = (data.genres || []).map(g => g.name).join(", ");
+                document.getElementById("detail-meta").textContent =
+                    [year, runtime, rating !== "—" ? `★ ${rating}` : "", genres].filter(Boolean).join(" · ");
+
+                if (data.poster_path) {
+                    document.getElementById("detail-poster").src = TMDB_IMG + data.poster_path;
+                }
+
+                const directors = (data.credits && data.credits.crew || [])
+                    .filter(p => p.job === "Director")
+                    .map(p => p.name);
+                const writers = (data.credits && data.credits.crew || [])
+                    .filter(p => p.job === "Screenplay" || p.job === "Writer")
+                    .map(p => p.name)
+                    .filter((v, i, a) => a.indexOf(v) === i)
+                    .slice(0, 4);
+                const cast = (data.credits && data.credits.cast || []).slice(0, 8);
+
+                const tags = (movie.tags || []).slice(0, 10);
+                let htmlBody = "";
+                if (data.overview || movie.desc) {
+                    htmlBody += `<div class="detail-section"><h4>Описание</h4><p>${data.overview || movie.desc}</p></div>`;
+                }
+                if (directors.length) {
+                    htmlBody += `<div class="detail-section"><h4>Режиссёр</h4><p>${directors.join(", ")}</p></div>`;
+                }
+                if (writers.length) {
+                    htmlBody += `<div class="detail-section"><h4>Сценарий</h4><p>${writers.join(", ")}</p></div>`;
+                }
+                if (cast.length) {
+                    htmlBody += `<div class="detail-section"><h4>В ролях</h4><div class="detail-cast">` +
+                        cast.map(c => `<div class="detail-cast-row">${c.name}${c.character ? ` <span>— ${c.character}</span>` : ""}</div>`).join("") +
+                        `</div></div>`;
+                }
+                if (tags.length) {
+                    htmlBody += `<div class="detail-section"><h4>Теги</h4><div class="detail-chips">` +
+                        tags.map(t => `<span class="detail-chip">${t}</span>`).join("") +
+                        `</div></div>`;
+                }
+                document.getElementById("detail-body").innerHTML = htmlBody || `<p class="profile-empty">Нет дополнительных данных</p>`;
+            } catch (e) {
+                console.warn(e);
+                document.getElementById("detail-meta").textContent = `${movie.year || ""} · ★ ${movie.rating || ""}`;
+                document.getElementById("detail-body").innerHTML =
+                    `<div class="detail-section"><h4>Описание</h4><p>${movie.desc || "Не удалось загрузить подробности"}</p></div>`;
+            }
+        }
+
+        function closeMovieDetails() {
+            detailBackdrop.classList.remove("open");
         }
 
         function setupDrag(card, movie) {
@@ -2541,11 +2779,11 @@
                 const detectedScore = getScoreFromDrag(currentX, currentY);
                 const distance = Math.abs(currentX);
                 updateCardStamp(stamp, detectedScore, distance / 95);
-                if (detectedScore === "towatch") {
-                    highlightCircle(5);
+                if (detectedScore === "details") {
+                    highlightCircle(null);
                     if (ratingPreview) {
-                        ratingPreview.textContent = "Посмотрю";
-                        ratingPreview.style.color = "#a78bfa";
+                        ratingPreview.textContent = "Подробнее о фильме";
+                        ratingPreview.style.color = "#93c5fd";
                     }
                 } else {
                     highlightCircle(detectedScore);
@@ -2558,11 +2796,11 @@
                 card.classList.remove("dragging");
 
                 const finalScore = getScoreFromDrag(currentX, currentY);
-                if (finalScore === "towatch") {
+                if (finalScore === "details") {
                     card.style.transform = "";
                     stamp.style.opacity = 0;
                     highlightCircle(null);
-                    triggerToWatch();
+                    openMovieDetails(movie);
                 } else if (finalScore) {
                     applyRating(card, movie, finalScore);
                 } else {
@@ -3015,6 +3253,12 @@
             if (e.target === modalBackdrop) modalBackdrop.classList.remove("open");
         });
 
+        // Детали фильма
+        document.getElementById("detail-close").addEventListener("click", closeMovieDetails);
+        detailBackdrop.addEventListener("click", (e) => {
+            if (e.target === detailBackdrop) closeMovieDetails();
+        });
+
         // Поиск
         document.getElementById("open-search").addEventListener("click", openSearchModal);
         document.getElementById("close-search").addEventListener("click", closeSearchModal);
@@ -3058,7 +3302,7 @@
                     { title: "← Влево", body: "Не моё, такое не хочу" },
                     { title: "→ Вправо", body: "Нравится / интересно" },
                     { title: "⇒ Сильно вправо", body: "В список «Посмотрю»" },
-                    { title: "Кружки 1–5", body: "Точная оценка вкуса" }
+                    { title: "↑ / ↓", body: "Подробности о фильме" }
                 ]
             },
             {

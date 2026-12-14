@@ -434,11 +434,11 @@
             box-shadow: 0 0 16px rgba(249, 115, 22, 0.3);
         }
 
-        .rate-circle[data-score="3"] { color: #8b5cf6; border-color: rgba(139, 92, 246, 0.45); }
+        .rate-circle[data-score="3"] { color: #eab308; border-color: rgba(234, 179, 8, 0.45); }
         .rate-circle[data-score="3"]:hover, .rate-circle[data-score="3"].active {
-            background: rgba(139, 92, 246, 0.22);
-            border-color: #8b5cf6;
-            box-shadow: 0 0 14px rgba(139, 92, 246, 0.35);
+            background: rgba(234, 179, 8, 0.2);
+            border-color: #eab308;
+            box-shadow: 0 0 14px rgba(234, 179, 8, 0.3);
         }
 
         .rate-circle[data-score="4"] { color: #10b981; border-color: rgba(16, 185, 129, 0.45); }
@@ -726,9 +726,9 @@
             box-shadow: 0 0 10px rgba(249, 115, 22, 0.5);
         }
         .edit-dot-btn.active.s3 {
-            background: #8b5cf6;
-            border-color: #8b5cf6;
-            box-shadow: 0 0 10px rgba(139, 92, 246, 0.5);
+            background: #eab308;
+            border-color: #eab308;
+            box-shadow: 0 0 10px rgba(234, 179, 8, 0.5);
         }
         .edit-dot-btn.active.s4 {
             background: #10b981;
@@ -837,7 +837,7 @@
         .search-rate-btn:hover { transform: scale(1.12); }
         .search-rate-btn.s1 { border-color: #ef4444; color: #ef4444; }
         .search-rate-btn.s2 { border-color: #f97316; color: #f97316; }
-        .search-rate-btn.s3 { border-color: #8b5cf6; color: #8b5cf6; }
+        .search-rate-btn.s3 { border-color: #eab308; color: #eab308; }
         .search-rate-btn.s4 { border-color: #10b981; color: #10b981; }
         .search-rate-btn.s5 { border-color: #3b82f6; color: #3b82f6; }
         .search-rate-btn.active-score {
@@ -845,7 +845,7 @@
         }
         .search-rate-btn.active-score.s1 { background: #ef4444; }
         .search-rate-btn.active-score.s2 { background: #f97316; }
-        .search-rate-btn.active-score.s3 { background: #8b5cf6; }
+        .search-rate-btn.active-score.s3 { background: #eab308; color: #111 !important; }
         .search-rate-btn.active-score.s4 { background: #10b981; }
         .search-rate-btn.active-score.s5 { background: #3b82f6; }
         .search-towatch-mini {
@@ -1514,7 +1514,7 @@
     <main class="main-stage">
         <div class="status-pill" id="status-pill">
             <span class="status-dot"></span>
-            <span id="status-text">Оцени просмотренный фильм, чтобы настроить ленту</span>
+            <span id="status-text">Отмечай фильмы, которые тебе заходят — лента подстроится</span>
         </div>
 
         <div class="card-stack" id="card-stack">
@@ -1527,14 +1527,14 @@
                 <div class="rating-circles" id="rating-scale">
                     <button class="rate-circle" data-score="1" aria-label="Ужасно, зря потратил время"></button>
                     <button class="rate-circle" data-score="2" aria-label="Слабовато, не зашло"></button>
-                    <button class="rate-circle" data-score="3" aria-label="Посмотрю позже"></button>
+                    <button class="rate-circle" data-score="3" aria-label="Нейтрально"></button>
                     <button class="rate-circle" data-score="4" aria-label="Отличный фильм, понравился"></button>
-                    <button class="rate-circle" data-score="5" aria-label="Шедевр, в любимые!"></button>
+                    <button class="rate-circle" data-score="5" aria-label="Шедевр — добавить в Посмотрю"></button>
                 </div>
             </div>
 
             <div class="secondary-actions">
-                <button class="action-pill-btn skip" id="btn-skip">Не смотрел</button>
+                <button class="action-pill-btn skip" id="btn-skip">Пропустить</button>
                 <button class="action-pill-btn towatch" id="btn-towatch">+ Посмотрю</button>
             </div>
         </div>
@@ -1630,7 +1630,7 @@
                     placeholder="Название фильма..."
                     autocomplete="off"
                 >
-                <p class="search-hint">Найди уже просмотренный фильм и поставь оценку — лента подстроится</p>
+                <p class="search-hint">Найди фильм и отметь, заходит ли он тебе — лента подстроится</p>
             </div>
             <div class="saved-list" id="search-results">
                 <p class="profile-empty">Начни вводить название</p>
@@ -1912,9 +1912,9 @@
         const ratingConfig = {
             1: { delta: -2, label: "Ужасно, зря потратил время", short: "Ужасно", color: "#ef4444" },
             2: { delta: -1, label: "Слабовато, не зашло", short: "Не зашло", color: "#f97316" },
-            3: { delta: 0,  label: "Посмотрю позже", short: "Посмотрю", color: "#8b5cf6" },
+            3: { delta: 0,  label: "Нейтрально", short: "Нейтрально", color: "#eab308" },
             4: { delta: 1,  label: "Отличный фильм, понравился", short: "Понравился", color: "#10b981" },
-            5: { delta: 2,  label: "Шедевр, в любимые!", short: "Шедевр", color: "#3b82f6" }
+            5: { delta: 2,  label: "Шедевр — в «Посмотрю»!", short: "Шедевр", color: "#3b82f6" }
         };
 
         let hiddenTagWeights = {};
@@ -2259,8 +2259,10 @@
         function recalculateAllTagWeights() {
             hiddenTagWeights = {};
             ratedMovies.forEach(item => {
-                const delta = ratingConfig[item.userScore].delta;
-                item.tags.forEach(tag => {
+                const cfg = ratingConfig[item.userScore];
+                if (!cfg) return;
+                const delta = cfg.delta;
+                (item.tags || []).forEach(tag => {
                     hiddenTagWeights[tag] = (hiddenTagWeights[tag] || 0) + delta;
                 });
             });
@@ -2268,7 +2270,7 @@
 
         function computeMovieRelevance(movie) {
             let score = 0;
-            movie.tags.forEach(tag => {
+            (movie.tags || []).forEach(tag => {
                 score += (hiddenTagWeights[tag] || 0);
             });
             return score;
@@ -2314,7 +2316,7 @@
             const count = ratedMovies.length;
             if (count === 0) {
                 statusPill.classList.remove("tuned");
-                statusText.textContent = "Оцени просмотренный фильм, чтобы настроить ленту";
+                statusText.textContent = "Отмечай фильмы, которые тебе заходят — лента подстроится";
             } else if (count < 3) {
                 statusPill.classList.add("tuned");
                 statusText.textContent = "Анализируем твои оценки и подбираем похожие...";
@@ -2411,13 +2413,14 @@
         }
 
         function getScoreFromDrag(dx, dy) {
-            // вверх — Посмотрю, вниз — Не смотрел
-            if (dy < -85 && Math.abs(dx) < 85) return 3;
-            if (dy > 100 && Math.abs(dx) < 85) return "skip";
+            // только влево/вправо; вертикаль игнорируем
+            if (Math.abs(dy) > Math.abs(dx) * 1.2) return null;
+
             if (dx <= -145) return 1;
-            if (dx < -45) return 2;
-            if (dx >= 145) return 5;
-            if (dx > 45) return 4;
+            if (dx < -50) return 2;
+            // сильный свайп вправо = «Посмотрю» (как кнопка)
+            if (dx >= 145) return "towatch";
+            if (dx > 50) return 4;
             return null;
         }
 
@@ -2426,10 +2429,10 @@
                 stampEl.style.opacity = 0;
                 return;
             }
-            if (score === "skip") {
-                stampEl.innerHTML = `<span style="font-size:13px;font-weight:800;letter-spacing:0.3px;">Не смотрел</span>`;
-                stampEl.style.color = "#9ca3af";
-                stampEl.style.borderColor = "rgba(156,163,175,0.7)";
+            if (score === "towatch") {
+                stampEl.innerHTML = `<span style="font-size:13px;font-weight:800;letter-spacing:0.3px;">Посмотрю</span>`;
+                stampEl.style.color = "#a78bfa";
+                stampEl.style.borderColor = "rgba(139,92,246,0.7)";
                 stampEl.style.opacity = Math.min(progress, 1);
                 return;
             }
@@ -2474,13 +2477,13 @@
                 card.style.transform = `translate(${currentX}px, ${currentY * 0.4}px) rotate(${rotate}deg)`;
 
                 const detectedScore = getScoreFromDrag(currentX, currentY);
-                const distance = Math.max(Math.abs(currentX), Math.abs(currentY));
+                const distance = Math.abs(currentX);
                 updateCardStamp(stamp, detectedScore, distance / 95);
-                if (detectedScore === "skip") {
-                    highlightCircle(null);
+                if (detectedScore === "towatch") {
+                    highlightCircle(5);
                     if (ratingPreview) {
-                        ratingPreview.textContent = "Не смотрел";
-                        ratingPreview.style.color = "#9ca3af";
+                        ratingPreview.textContent = "Посмотрю";
+                        ratingPreview.style.color = "#a78bfa";
                     }
                 } else {
                     highlightCircle(detectedScore);
@@ -2493,12 +2496,11 @@
                 card.classList.remove("dragging");
 
                 const finalScore = getScoreFromDrag(currentX, currentY);
-                if (finalScore === "skip") {
-                    // свайп вниз = не смотрел
+                if (finalScore === "towatch") {
                     card.style.transform = "";
                     stamp.style.opacity = 0;
                     highlightCircle(null);
-                    triggerSkip();
+                    triggerToWatch();
                 } else if (finalScore) {
                     applyRating(card, movie, finalScore);
                 } else {
@@ -2523,38 +2525,6 @@
 
         function applyRating(card, movie, score) {
             if (isAnimatingCard) return;
-
-            // Средний кружок / свайп вверх = «Посмотрю»
-            if (score === 3) {
-                isAnimatingCard = true;
-                const stamp = card.querySelector(".rating-stamp");
-                updateCardStamp(stamp, 3, 1);
-                highlightCircle(3);
-                promoteBackCard();
-                card.style.transform = "translateY(-260px) scale(0.94)";
-                card.style.opacity = "0";
-
-                seenIds.add(movie.id);
-                lockedCurrentId = lockedNextId;
-                lockedNextId = null;
-
-                if (!toWatchMovies.some(m => m.id === movie.id)) {
-                    toWatchMovies.push({ ...movie });
-                    towatchCount.textContent = toWatchMovies.length;
-                }
-                // если вдруг был в оценённых — убрать
-                const rIdx = ratedMovies.findIndex(m => m.id === movie.id);
-                if (rIdx !== -1) {
-                    ratedMovies.splice(rIdx, 1);
-                    watchlistCount.textContent = ratedMovies.length;
-                    recalculateAllTagWeights();
-                }
-                saveState();
-                updateStatusBanner();
-                setTimeout(() => renderCards(), 240);
-                return;
-            }
-
             isAnimatingCard = true;
 
             const stamp = card.querySelector(".rating-stamp");
@@ -2562,7 +2532,9 @@
             highlightCircle(score);
             promoteBackCard();
 
-            if (score <= 2) {
+            if (score === 3) {
+                card.style.transform = "translateY(-540px) scale(0.95)";
+            } else if (score <= 2) {
                 const dist = score === 1 ? -600 : -500;
                 card.style.transform = `translateX(${dist}px) rotate(-22deg)`;
             } else {
@@ -2572,14 +2544,29 @@
             card.style.opacity = "0";
 
             seenIds.add(movie.id);
-            // убрать из «Посмотрю», если был
-            const twIdx = toWatchMovies.findIndex(m => m.id === movie.id);
-            if (twIdx !== -1) {
-                toWatchMovies.splice(twIdx, 1);
-                towatchCount.textContent = toWatchMovies.length;
+
+            // обычная оценка 1–5 → в «Оценённые»
+            const existingRated = ratedMovies.find(m => m.id === movie.id);
+            if (existingRated) {
+                existingRated.userScore = score;
+            } else {
+                ratedMovies.unshift({ ...movie, userScore: score });
             }
-            ratedMovies.unshift({ ...movie, userScore: score });
             watchlistCount.textContent = ratedMovies.length;
+
+            // 5/5 — также в плейлист «Посмотрю»
+            if (score === 5) {
+                if (!toWatchMovies.some(m => m.id === movie.id)) {
+                    toWatchMovies.push({ ...movie });
+                }
+            } else {
+                // если снизили оценку с 5 — убираем из «Посмотрю»
+                const twIdx = toWatchMovies.findIndex(m => m.id === movie.id);
+                if (twIdx !== -1) {
+                    toWatchMovies.splice(twIdx, 1);
+                }
+            }
+            towatchCount.textContent = toWatchMovies.length;
 
             recalculateAllTagWeights();
             saveState();
@@ -2656,27 +2643,22 @@
         function updateMovieRating(movieId, newScore) {
             const target = ratedMovies.find(m => m.id === movieId);
             if (!target) return;
+            if (target.userScore === newScore) return;
 
-            // 3 = перенести в «Посмотрю»
-            if (newScore === 3) {
-                ratedMovies.splice(ratedMovies.indexOf(target), 1);
+            target.userScore = newScore;
+
+            // 5 → в «Посмотрю»; иначе убрать оттуда, если был
+            if (newScore === 5) {
                 if (!toWatchMovies.some(m => m.id === movieId)) {
                     const { userScore, ...rest } = target;
                     toWatchMovies.push(rest);
                 }
-                watchlistCount.textContent = ratedMovies.length;
-                towatchCount.textContent = toWatchMovies.length;
-                recalculateAllTagWeights();
-                saveState();
-                updateStatusBanner();
-                renderCards();
-                openRatedModal();
-                return;
+            } else {
+                const twIdx = toWatchMovies.findIndex(m => m.id === movieId);
+                if (twIdx !== -1) toWatchMovies.splice(twIdx, 1);
             }
+            towatchCount.textContent = toWatchMovies.length;
 
-            if (target.userScore === newScore) return;
-
-            target.userScore = newScore;
             recalculateAllTagWeights();
             saveState();
             updateStatusBanner();
@@ -2738,33 +2720,22 @@
             const movie = movieDatabase.find(m => m.id === movieId);
             if (!movie) return;
 
-            // 3 = «Посмотрю»
-            if (score === 3) {
-                addToWatchFromSearch(movieId);
-                // убрать из оценённых, если был
-                const rIdx = ratedMovies.findIndex(m => m.id === movieId);
-                if (rIdx !== -1) {
-                    ratedMovies.splice(rIdx, 1);
-                    watchlistCount.textContent = ratedMovies.length;
-                    recalculateAllTagWeights();
-                    saveState();
-                    updateStatusBanner();
-                    renderCards();
-                }
-                renderSearchResults(searchInput.value.trim());
-                return;
-            }
-
-            // убрать из toWatch если был
-            const twIdx = toWatchMovies.findIndex(m => m.id === movieId);
-            if (twIdx !== -1) toWatchMovies.splice(twIdx, 1);
-
             const existing = ratedMovies.find(m => m.id === movieId);
             if (existing) {
                 existing.userScore = score;
             } else {
                 ratedMovies.unshift({ ...movie, userScore: score });
                 seenIds.add(movieId);
+            }
+
+            // 5/5 → в «Посмотрю»; иначе убрать из списка
+            if (score === 5) {
+                if (!toWatchMovies.some(m => m.id === movieId)) {
+                    toWatchMovies.push({ ...movie });
+                }
+            } else {
+                const twIdx = toWatchMovies.findIndex(m => m.id === movieId);
+                if (twIdx !== -1) toWatchMovies.splice(twIdx, 1);
             }
 
             watchlistCount.textContent = ratedMovies.length;
@@ -2779,13 +2750,21 @@
         function addToWatchFromSearch(movieId) {
             const movie = movieDatabase.find(m => m.id === movieId);
             if (!movie) return;
-            if (ratedMovies.some(m => m.id === movieId)) return;
             if (toWatchMovies.some(m => m.id === movieId)) return;
+
+            // если был оценён — сначала убираем оценку
+            const rIdx = ratedMovies.findIndex(m => m.id === movieId);
+            if (rIdx !== -1) {
+                ratedMovies.splice(rIdx, 1);
+                watchlistCount.textContent = ratedMovies.length;
+                recalculateAllTagWeights();
+            }
 
             toWatchMovies.push({ ...movie });
             seenIds.add(movieId);
             towatchCount.textContent = toWatchMovies.length;
             saveState();
+            updateStatusBanner();
             renderCards();
             renderSearchResults(searchInput.value.trim());
         }
@@ -3005,30 +2984,30 @@
             {
                 emoji: "🎬",
                 title: "Добро пожаловать в KinoFlow",
-                text: "Умная лента фильмов. Оцени то, что уже смотрел — и подборка подстроится под твой вкус.",
+                text: "Смотри афиши и отмечай, какое кино тебе заходит. Лента подстроится под твой вкус.",
                 gestures: null
             },
             {
                 emoji: "👆",
                 title: "Свайпы по карточке",
-                text: "Можно листать жестами — так быстрее, чем кнопками.",
+                text: "Смотри афишу и решай, заходит ли тебе такое кино. Жесты только влево и вправо.",
                 gestures: [
-                    { title: "← Влево", body: "Не зашло / ужасно" },
-                    { title: "→ Вправо", body: "Понравился / шедевр" },
-                    { title: "↑ Вверх", body: "Посмотрю позже" },
-                    { title: "↓ Вниз", body: "Не смотрел" }
+                    { title: "← Влево", body: "Не моё, такое не хочу" },
+                    { title: "→ Вправо", body: "Нравится / интересно" },
+                    { title: "⇒ Сильно вправо", body: "В список «Посмотрю»" },
+                    { title: "Кружки 1–5", body: "Точная оценка вкуса" }
                 ]
             },
             {
                 emoji: "🔵",
                 title: "Кружки оценки",
-                text: "1–2 — плохо, середина — «Посмотрю», 4–5 — понравилось. Чем больше оценок, тем умнее лента.",
+                text: "1–2 — не заходит, 3 — нейтрально, 4 — нравится, 5 — шедевр (и в «Посмотрю»). Чем больше оценок, тем умнее лента.",
                 gestures: null
             },
             {
                 emoji: "🔍",
                 title: "Поиск и списки",
-                text: "В шапке: поиск уже просмотренных фильмов, списки «Посмотрю» и «Оценённые». Можно войти через Google — оценки сохранятся в облаке.",
+                text: "В шапке: поиск фильмов, списки «Посмотрю» и «Оценённые». Можно войти через Google — всё сохранится в облаке.",
                 gestures: null
             }
         ];

@@ -2297,7 +2297,35 @@
             (movie.tags || []).forEach(tag => {
                 score += (hiddenTagWeights[tag] || 0);
             });
+            // шум: рекомендации не детерминированные
+            // exploration чуть сильнее, пока мало оценок
+            const exploration = ratedMovies.length < 5 ? 2.4 : ratedMovies.length < 15 ? 1.6 : 1.1;
+            score += (Math.random() - 0.5) * 2 * exploration;
+            // редкий «случайный сюрприз» — подмешиваем более слабый по весу фильм
+            if (Math.random() < 0.08) {
+                score += (Math.random() * 3);
+            }
             return score;
+        }
+
+        function pickNextWithRandom(rest) {
+            if (rest.length === 0) return null;
+            // топ-кандидаты с учётом релевантности + рандома
+            const topN = Math.min(8, rest.length);
+            const pool = rest.slice(0, topN);
+            // взвешенный выбор: выше в списке — чаще, но не всегда №1
+            let total = 0;
+            const weights = pool.map((_, i) => {
+                const w = topN - i;
+                total += w;
+                return w;
+            });
+            let r = Math.random() * total;
+            for (let i = 0; i < pool.length; i++) {
+                r -= weights[i];
+                if (r <= 0) return pool[i];
+            }
+            return pool[0];
         }
 
         function getOrderedQueue() {
@@ -2320,6 +2348,13 @@
 
             if (ratedMovies.length > 0) {
                 rest.sort((a, b) => computeMovieRelevance(b) - computeMovieRelevance(a));
+            } else {
+                // без оценок: популярность + лёгкий рандом
+                rest.sort((a, b) => {
+                    const sa = (a.sortScore || a.popularity || 0) + Math.random() * 8;
+                    const sb = (b.sortScore || b.popularity || 0) + Math.random() * 8;
+                    return sb - sa;
+                });
             }
 
             if (lockedNextId && rest.some(m => m.id === lockedNextId)) {
@@ -2328,11 +2363,14 @@
                 return [currentMovie, nextMovie, ...tail];
             } else {
                 if (rest.length > 0) {
-                    lockedNextId = rest[0].id;
-                } else {
-                    lockedNextId = null;
+                    const picked = pickNextWithRandom(rest);
+                    lockedNextId = picked ? picked.id : rest[0].id;
+                    const nextMovie = rest.find(m => m.id === lockedNextId) || rest[0];
+                    const tail = rest.filter(m => m.id !== lockedNextId);
+                    return [currentMovie, nextMovie, ...tail];
                 }
-                return [currentMovie, ...rest];
+                lockedNextId = null;
+                return [currentMovie];
             }
         }
 

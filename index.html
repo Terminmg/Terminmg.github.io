@@ -193,8 +193,10 @@
             position: relative;
             flex: 1;
             min-height: 0;
-            width: min(400px, 90vw, calc((100dvh - 275px) * 0.74));
-            max-height: 520px;
+            width: min(340px, 86vw, calc((100dvh - 290px) * 0.66));
+            aspect-ratio: 2 / 3;
+            max-height: min(520px, calc(100dvh - 280px));
+            height: auto;
         }
 
         .movie-card {
@@ -243,13 +245,12 @@
             inset: 0;
             width: 100%;
             height: 100%;
-            object-fit: contain;
+            object-fit: cover;
             object-position: center center;
             z-index: 1;
             pointer-events: none;
             opacity: 0;
             transition: opacity 0.3s ease;
-            background: #121110;
         }
 
         .poster-img.loaded {
@@ -380,8 +381,8 @@
         }
 
         .controls-wrapper {
-            width: min(400px, 90vw, calc((100dvh - 275px) * 0.74));
-            min-width: 310px;
+            width: min(340px, 86vw, calc((100dvh - 290px) * 0.66));
+            min-width: 280px;
             display: flex;
             flex-direction: column;
             gap: clamp(8px, 1.2dvh, 12px);

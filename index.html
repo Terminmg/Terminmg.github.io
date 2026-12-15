@@ -1653,6 +1653,152 @@
             cursor: pointer;
         }
 
+    
+        /* ===== Hidden Arcade (only via #arcade) ===== */
+        .arcade-root {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            background: #0c0b0a;
+            color: #f3efe8;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .arcade-root.open { display: flex; }
+        .arcade-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            border-bottom: 1px solid rgba(243,239,232,0.08);
+            flex-shrink: 0;
+        }
+        .arcade-top h1 {
+            font-size: 18px;
+            font-weight: 800;
+            letter-spacing: -0.3px;
+        }
+        .arcade-top h1 span { color: var(--accent-gold); font-weight: 700; font-size: 13px; margin-left: 8px; opacity: 0.85; }
+        .arcade-back {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 8px 12px;
+            border-radius: 8px;
+        }
+        .arcade-back:hover { background: rgba(243,239,232,0.08); color: #f3efe8; }
+        .arcade-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px 16px 32px;
+            max-width: 720px;
+            width: 100%;
+            margin: 0 auto;
+        }
+        .arcade-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+            gap: 12px;
+        }
+        .arcade-card {
+            background: #1a1816;
+            border: 1px solid rgba(243,239,232,0.1);
+            border-radius: 14px;
+            padding: 18px 14px;
+            cursor: pointer;
+            text-align: center;
+            transition: background 0.15s ease, transform 0.12s ease;
+        }
+        .arcade-card:hover { background: #221f1c; transform: translateY(-2px); }
+        .arcade-card .ac-emoji { font-size: 32px; margin-bottom: 8px; }
+        .arcade-card h3 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+        .arcade-card p { font-size: 12px; color: var(--text-muted); line-height: 1.35; }
+        .arcade-game-view { display: none; }
+        .arcade-game-view.open { display: block; }
+        .arcade-lobby { display: block; }
+        .arcade-lobby.hidden { display: none; }
+        .game-frame {
+            background: #141210;
+            border: 1px solid rgba(243,239,232,0.1);
+            border-radius: 14px;
+            padding: 16px;
+            min-height: 320px;
+        }
+        .game-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+            gap: 10px;
+        }
+        .game-toolbar h2 { font-size: 16px; font-weight: 700; }
+        .game-btn {
+            background: rgba(243,239,232,0.08);
+            border: none;
+            color: #f3efe8;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .game-btn:hover { background: rgba(243,239,232,0.14); }
+        .game-btn.gold { background: var(--accent-gold); color: #1a1510; }
+        .game-score { font-size: 13px; color: var(--text-muted); font-weight: 600; }
+        #snake-canvas, #memory-board { display: block; margin: 0 auto; }
+        #snake-canvas { background: #0a0908; border-radius: 10px; max-width: 100%; touch-action: none; }
+        #memory-board {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            max-width: 340px;
+            margin: 0 auto;
+        }
+        .mem-card {
+            aspect-ratio: 1;
+            background: #2a2622;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.15s ease, transform 0.12s ease;
+        }
+        .mem-card:hover { background: #35302b; }
+        .mem-card.flipped, .mem-card.matched { background: #3d342c; }
+        .mem-card.matched { opacity: 0.7; pointer-events: none; }
+        #reaction-area {
+            height: 280px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #1a1816;
+            cursor: pointer;
+            user-select: none;
+            font-size: 18px;
+            font-weight: 700;
+            text-align: center;
+            padding: 20px;
+            transition: background 0.08s ease;
+        }
+        #reaction-area.wait { background: #3a2020; }
+        #reaction-area.go { background: #1e3a28; }
+        #reaction-area.idle { background: #1a1816; }
+        .arcade-hint {
+            font-size: 12.5px;
+            color: var(--text-muted);
+            text-align: center;
+            margin-top: 18px;
+            line-height: 1.45;
+        }
+
     </style>
 </head>
 <body>
@@ -3851,6 +3997,287 @@
         });
         document.getElementById("onboard-skip").addEventListener("click", closeOnboard);
 
+
+        // ========== Hidden Arcade (#arcade) ==========
+        const arcadeRoot = document.getElementById("arcade-root");
+        const arcadeLobby = document.getElementById("arcade-lobby");
+
+        function isArcadeHash() {
+            const h = (location.hash || "").toLowerCase();
+            return h === "#arcade" || h === "#games" || h === "#secret";
+        }
+
+        function showArcade() {
+            if (!arcadeRoot) return;
+            arcadeRoot.classList.add("open");
+            arcadeRoot.setAttribute("aria-hidden", "false");
+            document.body.style.overflow = "hidden";
+            // прячем онбординг если всплыл
+            const ob = document.getElementById("onboard-overlay");
+            if (ob) ob.classList.remove("open");
+            showArcadeLobby();
+        }
+
+        function hideArcade() {
+            if (!arcadeRoot) return;
+            arcadeRoot.classList.remove("open");
+            arcadeRoot.setAttribute("aria-hidden", "true");
+            document.body.style.overflow = "";
+            stopSnake();
+            if (location.hash && isArcadeHash()) {
+                history.replaceState(null, "", location.pathname + location.search);
+            }
+        }
+
+        function showArcadeLobby() {
+            arcadeLobby.classList.remove("hidden");
+            document.querySelectorAll(".arcade-game-view").forEach(el => el.classList.remove("open"));
+            stopSnake();
+        }
+
+        function openArcadeGame(name) {
+            arcadeLobby.classList.add("hidden");
+            document.querySelectorAll(".arcade-game-view").forEach(el => el.classList.remove("open"));
+            const view = document.getElementById("game-" + name);
+            if (view) view.classList.add("open");
+            if (name === "snake") startSnake();
+            if (name === "memory") startMemory();
+            if (name === "reaction") resetReaction();
+        }
+
+        document.getElementById("arcade-to-kino")?.addEventListener("click", hideArcade);
+        document.querySelectorAll(".arcade-card[data-game]").forEach(card => {
+            card.addEventListener("click", () => openArcadeGame(card.dataset.game));
+        });
+        document.querySelectorAll("[data-back-lobby]").forEach(btn => {
+            btn.addEventListener("click", showArcadeLobby);
+        });
+
+        window.addEventListener("hashchange", () => {
+            if (isArcadeHash()) showArcade();
+            else hideArcade();
+        });
+
+        // ----- Snake -----
+        let snakeTimer = null;
+        let snakeState = null;
+
+        function stopSnake() {
+            if (snakeTimer) { clearInterval(snakeTimer); snakeTimer = null; }
+        }
+
+        function startSnake() {
+            stopSnake();
+            const canvas = document.getElementById("snake-canvas");
+            if (!canvas) return;
+            const ctx = canvas.getContext("2d");
+            const N = 16;
+            const cell = canvas.width / N;
+            snakeState = {
+                snake: [{ x: 8, y: 8 }, { x: 7, y: 8 }, { x: 6, y: 8 }],
+                dir: { x: 1, y: 0 },
+                nextDir: { x: 1, y: 0 },
+                food: { x: 12, y: 8 },
+                score: 0,
+                dead: false
+            };
+            document.getElementById("snake-score").textContent = "Счёт: 0";
+
+            function placeFood() {
+                let p;
+                do {
+                    p = { x: Math.floor(Math.random() * N), y: Math.floor(Math.random() * N) };
+                } while (snakeState.snake.some(s => s.x === p.x && s.y === p.y));
+                snakeState.food = p;
+            }
+
+            function draw() {
+                ctx.fillStyle = "#0a0908";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                // grid soft
+                ctx.strokeStyle = "rgba(243,239,232,0.04)";
+                for (let i = 0; i <= N; i++) {
+                    ctx.beginPath(); ctx.moveTo(i * cell, 0); ctx.lineTo(i * cell, canvas.width); ctx.stroke();
+                    ctx.beginPath(); ctx.moveTo(0, i * cell); ctx.lineTo(canvas.width, i * cell); ctx.stroke();
+                }
+                ctx.fillStyle = "#d4a574";
+                ctx.fillRect(snakeState.food.x * cell + 2, snakeState.food.y * cell + 2, cell - 4, cell - 4);
+                snakeState.snake.forEach((s, i) => {
+                    ctx.fillStyle = i === 0 ? "#e8d5b5" : "#6d9b78";
+                    ctx.fillRect(s.x * cell + 1, s.y * cell + 1, cell - 2, cell - 2);
+                });
+                if (snakeState.dead) {
+                    ctx.fillStyle = "rgba(0,0,0,0.55)";
+                    ctx.fillRect(0, 0, canvas.width, canvas.height);
+                    ctx.fillStyle = "#f3efe8";
+                    ctx.font = "bold 20px sans-serif";
+                    ctx.textAlign = "center";
+                    ctx.fillText("Game Over", canvas.width / 2, canvas.height / 2);
+                }
+            }
+
+            function tick() {
+                if (snakeState.dead) return;
+                snakeState.dir = snakeState.nextDir;
+                const head = snakeState.snake[0];
+                const nx = head.x + snakeState.dir.x;
+                const ny = head.y + snakeState.dir.y;
+                if (nx < 0 || ny < 0 || nx >= N || ny >= N || snakeState.snake.some(s => s.x === nx && s.y === ny)) {
+                    snakeState.dead = true;
+                    draw();
+                    return;
+                }
+                snakeState.snake.unshift({ x: nx, y: ny });
+                if (nx === snakeState.food.x && ny === snakeState.food.y) {
+                    snakeState.score++;
+                    document.getElementById("snake-score").textContent = "Счёт: " + snakeState.score;
+                    placeFood();
+                } else {
+                    snakeState.snake.pop();
+                }
+                draw();
+            }
+
+            function setDir(dx, dy) {
+                if (snakeState.dead) return;
+                // no reverse
+                if (dx === -snakeState.dir.x && dy === -snakeState.dir.y) return;
+                snakeState.nextDir = { x: dx, y: dy };
+            }
+
+            const onKey = (e) => {
+                const k = e.key;
+                if (k === "ArrowUp" || k === "w") { e.preventDefault(); setDir(0, -1); }
+                if (k === "ArrowDown" || k === "s") { e.preventDefault(); setDir(0, 1); }
+                if (k === "ArrowLeft" || k === "a") { e.preventDefault(); setDir(-1, 0); }
+                if (k === "ArrowRight" || k === "d") { e.preventDefault(); setDir(1, 0); }
+            };
+            window.addEventListener("keydown", onKey);
+
+            // swipe
+            let sx = 0, sy = 0;
+            canvas.ontouchstart = (e) => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; };
+            canvas.ontouchend = (e) => {
+                const dx = e.changedTouches[0].clientX - sx;
+                const dy = e.changedTouches[0].clientY - sy;
+                if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 24) setDir(dx > 0 ? 1 : -1, 0);
+                else if (Math.abs(dy) > 24) setDir(0, dy > 0 ? 1 : -1);
+            };
+
+            placeFood();
+            draw();
+            snakeTimer = setInterval(tick, 120);
+
+            // cleanup key on restart by replacing listener via one-shot flag — keep simple
+            document.getElementById("snake-restart").onclick = () => {
+                window.removeEventListener("keydown", onKey);
+                startSnake();
+            };
+        }
+
+        // ----- Memory -----
+        function startMemory() {
+            const board = document.getElementById("memory-board");
+            const icons = ["🎬","🚀","🪐","🎧","🎲","🦄","🔥","💎"];
+            const deck = [...icons, ...icons].sort(() => Math.random() - 0.5);
+            let flipped = [];
+            let lock = false;
+            let moves = 0;
+            document.getElementById("memory-score").textContent = "Ходы: 0";
+            board.innerHTML = "";
+            deck.forEach((icon, idx) => {
+                const el = document.createElement("div");
+                el.className = "mem-card";
+                el.dataset.icon = icon;
+                el.dataset.idx = idx;
+                el.textContent = "";
+                el.addEventListener("click", () => {
+                    if (lock || el.classList.contains("flipped") || el.classList.contains("matched")) return;
+                    el.classList.add("flipped");
+                    el.textContent = icon;
+                    flipped.push(el);
+                    if (flipped.length === 2) {
+                        moves++;
+                        document.getElementById("memory-score").textContent = "Ходы: " + moves;
+                        lock = true;
+                        const [a, b] = flipped;
+                        if (a.dataset.icon === b.dataset.icon) {
+                            a.classList.add("matched");
+                            b.classList.add("matched");
+                            flipped = [];
+                            lock = false;
+                        } else {
+                            setTimeout(() => {
+                                a.classList.remove("flipped"); a.textContent = "";
+                                b.classList.remove("flipped"); b.textContent = "";
+                                flipped = [];
+                                lock = false;
+                            }, 550);
+                        }
+                    }
+                });
+                board.appendChild(el);
+            });
+            document.getElementById("memory-restart").onclick = startMemory;
+        }
+
+        // ----- Reaction -----
+        let reactionTimer = null;
+        let reactionStart = 0;
+        let reactionPhase = "idle";
+
+        function resetReaction() {
+            clearTimeout(reactionTimer);
+            reactionPhase = "idle";
+            const area = document.getElementById("reaction-area");
+            area.className = "idle";
+            area.textContent = "Нажми, чтобы начать";
+            document.getElementById("reaction-score").textContent = "—";
+        }
+
+        function armReaction() {
+            const area = document.getElementById("reaction-area");
+            reactionPhase = "wait";
+            area.className = "wait";
+            area.textContent = "Жди зелёный…";
+            const delay = 1200 + Math.random() * 2800;
+            reactionTimer = setTimeout(() => {
+                reactionPhase = "go";
+                reactionStart = performance.now();
+                area.className = "go";
+                area.textContent = "ЖМИ!";
+            }, delay);
+        }
+
+        document.getElementById("reaction-area")?.addEventListener("click", () => {
+            const area = document.getElementById("reaction-area");
+            if (reactionPhase === "idle") {
+                armReaction();
+                return;
+            }
+            if (reactionPhase === "wait") {
+                clearTimeout(reactionTimer);
+                reactionPhase = "idle";
+                area.className = "idle";
+                area.textContent = "Рано! Нажми, чтобы снова";
+                document.getElementById("reaction-score").textContent = "Фальстарт";
+                return;
+            }
+            if (reactionPhase === "go") {
+                const ms = Math.round(performance.now() - reactionStart);
+                reactionPhase = "idle";
+                area.className = "idle";
+                area.textContent = ms + " мс — нажми ещё раз";
+                document.getElementById("reaction-score").textContent = ms + " мс";
+            }
+        });
+
+        // авто-вход в arcade по хэшу
+        if (isArcadeHash()) {
+            // после DOM
+            setTimeout(showArcade, 0);
+        }
+
         // Старт: сначала фильмы с TMDB, потом локальное состояние
         (async function bootstrap() {
             try {
@@ -3869,5 +4296,75 @@
             setTimeout(() => enrichTopCandidates(22), 5000);
         })();
     </script>
+
+    <!-- Скрытый аркадный зал: только по ссылке .../#arcade -->
+    <div class="arcade-root" id="arcade-root" aria-hidden="true">
+        <div class="arcade-top">
+            <h1>Arcade <span>скрытый зал</span></h1>
+            <button type="button" class="arcade-back" id="arcade-to-kino">← К фильмам</button>
+        </div>
+        <div class="arcade-body">
+            <div class="arcade-lobby" id="arcade-lobby">
+                <div class="arcade-grid">
+                    <div class="arcade-card" data-game="snake">
+                        <div class="ac-emoji">🐍</div>
+                        <h3>Змейка</h3>
+                        <p>Классика. Стрелки или свайпы</p>
+                    </div>
+                    <div class="arcade-card" data-game="memory">
+                        <div class="ac-emoji">🃏</div>
+                        <h3>Память</h3>
+                        <p>Найди пары карточек</p>
+                    </div>
+                    <div class="arcade-card" data-game="reaction">
+                        <div class="ac-emoji">⚡</div>
+                        <h3>Реакция</h3>
+                        <p>Нажми, когда загорится зелёный</p>
+                    </div>
+                </div>
+                <p class="arcade-hint">Сюда можно добавлять игры. Страница открывается только по ссылке с <b>#arcade</b> — в обычном меню её нет.</p>
+            </div>
+
+            <div class="arcade-game-view" id="game-snake">
+                <div class="game-frame">
+                    <div class="game-toolbar">
+                        <button type="button" class="game-btn" data-back-lobby>← Лобби</button>
+                        <h2>Змейка</h2>
+                        <span class="game-score" id="snake-score">Счёт: 0</span>
+                    </div>
+                    <canvas id="snake-canvas" width="320" height="320"></canvas>
+                    <div style="text-align:center;margin-top:12px;">
+                        <button type="button" class="game-btn gold" id="snake-restart">Заново</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="arcade-game-view" id="game-memory">
+                <div class="game-frame">
+                    <div class="game-toolbar">
+                        <button type="button" class="game-btn" data-back-lobby>← Лобби</button>
+                        <h2>Память</h2>
+                        <span class="game-score" id="memory-score">Ходы: 0</span>
+                    </div>
+                    <div id="memory-board"></div>
+                    <div style="text-align:center;margin-top:12px;">
+                        <button type="button" class="game-btn gold" id="memory-restart">Заново</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="arcade-game-view" id="game-reaction">
+                <div class="game-frame">
+                    <div class="game-toolbar">
+                        <button type="button" class="game-btn" data-back-lobby>← Лобби</button>
+                        <h2>Реакция</h2>
+                        <span class="game-score" id="reaction-score">—</span>
+                    </div>
+                    <div id="reaction-area" class="idle">Нажми, чтобы начать</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
 </body>
 </html>

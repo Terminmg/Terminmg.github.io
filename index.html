@@ -1987,6 +1987,75 @@
         </div>
     </div>
 
+    <!-- Скрытый аркадный зал: только по ссылке .../#arcade -->
+    <div class="arcade-root" id="arcade-root" aria-hidden="true">
+        <div class="arcade-top">
+            <h1>Arcade <span>скрытый зал</span></h1>
+            <button type="button" class="arcade-back" id="arcade-to-kino">← К фильмам</button>
+        </div>
+        <div class="arcade-body">
+            <div class="arcade-lobby" id="arcade-lobby">
+                <div class="arcade-grid">
+                    <div class="arcade-card" data-game="snake">
+                        <div class="ac-emoji">🐍</div>
+                        <h3>Змейка</h3>
+                        <p>Классика. Стрелки или свайпы</p>
+                    </div>
+                    <div class="arcade-card" data-game="memory">
+                        <div class="ac-emoji">🃏</div>
+                        <h3>Память</h3>
+                        <p>Найди пары карточек</p>
+                    </div>
+                    <div class="arcade-card" data-game="reaction">
+                        <div class="ac-emoji">⚡</div>
+                        <h3>Реакция</h3>
+                        <p>Нажми, когда загорится зелёный</p>
+                    </div>
+                </div>
+                <p class="arcade-hint">Сюда можно добавлять игры. Страница открывается только по ссылке с <b>#arcade</b> — в обычном меню её нет.</p>
+            </div>
+
+            <div class="arcade-game-view" id="game-snake">
+                <div class="game-frame">
+                    <div class="game-toolbar">
+                        <button type="button" class="game-btn" data-back-lobby>← Лобби</button>
+                        <h2>Змейка</h2>
+                        <span class="game-score" id="snake-score">Счёт: 0</span>
+                    </div>
+                    <canvas id="snake-canvas" width="320" height="320"></canvas>
+                    <div style="text-align:center;margin-top:12px;">
+                        <button type="button" class="game-btn gold" id="snake-restart">Заново</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="arcade-game-view" id="game-memory">
+                <div class="game-frame">
+                    <div class="game-toolbar">
+                        <button type="button" class="game-btn" data-back-lobby>← Лобби</button>
+                        <h2>Память</h2>
+                        <span class="game-score" id="memory-score">Ходы: 0</span>
+                    </div>
+                    <div id="memory-board"></div>
+                    <div style="text-align:center;margin-top:12px;">
+                        <button type="button" class="game-btn gold" id="memory-restart">Заново</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="arcade-game-view" id="game-reaction">
+                <div class="game-frame">
+                    <div class="game-toolbar">
+                        <button type="button" class="game-btn" data-back-lobby>← Лобби</button>
+                        <h2>Реакция</h2>
+                        <span class="game-score" id="reaction-score">—</span>
+                    </div>
+                    <div id="reaction-area" class="idle">Нажми, чтобы начать</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
@@ -3999,26 +4068,30 @@
 
 
         // ========== Hidden Arcade (#arcade) ==========
-        const arcadeRoot = document.getElementById("arcade-root");
-        const arcadeLobby = document.getElementById("arcade-lobby");
+        function getArcadeRoot() { return document.getElementById("arcade-root"); }
+        function getArcadeLobby() { return document.getElementById("arcade-lobby"); }
 
         function isArcadeHash() {
-            const h = (location.hash || "").toLowerCase();
+            const h = (location.hash || "").toLowerCase().replace(/\/$/, "");
             return h === "#arcade" || h === "#games" || h === "#secret";
         }
 
         function showArcade() {
-            if (!arcadeRoot) return;
+            const arcadeRoot = getArcadeRoot();
+            if (!arcadeRoot) {
+                console.warn("arcade-root not found");
+                return;
+            }
             arcadeRoot.classList.add("open");
             arcadeRoot.setAttribute("aria-hidden", "false");
             document.body.style.overflow = "hidden";
-            // прячем онбординг если всплыл
             const ob = document.getElementById("onboard-overlay");
             if (ob) ob.classList.remove("open");
             showArcadeLobby();
         }
 
         function hideArcade() {
+            const arcadeRoot = getArcadeRoot();
             if (!arcadeRoot) return;
             arcadeRoot.classList.remove("open");
             arcadeRoot.setAttribute("aria-hidden", "true");
@@ -4030,13 +4103,15 @@
         }
 
         function showArcadeLobby() {
-            arcadeLobby.classList.remove("hidden");
+            const arcadeLobby = getArcadeLobby();
+            if (arcadeLobby) arcadeLobby.classList.remove("hidden");
             document.querySelectorAll(".arcade-game-view").forEach(el => el.classList.remove("open"));
             stopSnake();
         }
 
         function openArcadeGame(name) {
-            arcadeLobby.classList.add("hidden");
+            const arcadeLobby = getArcadeLobby();
+            if (arcadeLobby) arcadeLobby.classList.add("hidden");
             document.querySelectorAll(".arcade-game-view").forEach(el => el.classList.remove("open"));
             const view = document.getElementById("game-" + name);
             if (view) view.classList.add("open");
@@ -4044,14 +4119,6 @@
             if (name === "memory") startMemory();
             if (name === "reaction") resetReaction();
         }
-
-        document.getElementById("arcade-to-kino")?.addEventListener("click", hideArcade);
-        document.querySelectorAll(".arcade-card[data-game]").forEach(card => {
-            card.addEventListener("click", () => openArcadeGame(card.dataset.game));
-        });
-        document.querySelectorAll("[data-back-lobby]").forEach(btn => {
-            btn.addEventListener("click", showArcadeLobby);
-        });
 
         window.addEventListener("hashchange", () => {
             if (isArcadeHash()) showArcade();
@@ -4249,34 +4316,51 @@
             }, delay);
         }
 
-        document.getElementById("reaction-area")?.addEventListener("click", () => {
-            const area = document.getElementById("reaction-area");
-            if (reactionPhase === "idle") {
-                armReaction();
-                return;
-            }
-            if (reactionPhase === "wait") {
-                clearTimeout(reactionTimer);
-                reactionPhase = "idle";
-                area.className = "idle";
-                area.textContent = "Рано! Нажми, чтобы снова";
-                document.getElementById("reaction-score").textContent = "Фальстарт";
-                return;
-            }
-            if (reactionPhase === "go") {
-                const ms = Math.round(performance.now() - reactionStart);
-                reactionPhase = "idle";
-                area.className = "idle";
-                area.textContent = ms + " мс — нажми ещё раз";
-                document.getElementById("reaction-score").textContent = ms + " мс";
-            }
-        });
-
-        // авто-вход в arcade по хэшу
-        if (isArcadeHash()) {
-            // после DOM
-            setTimeout(showArcade, 0);
+        function bindArcadeUI() {
+            document.getElementById("arcade-to-kino")?.addEventListener("click", hideArcade);
+            document.querySelectorAll(".arcade-card[data-game]").forEach(card => {
+                card.addEventListener("click", () => openArcadeGame(card.dataset.game));
+            });
+            document.querySelectorAll("[data-back-lobby]").forEach(btn => {
+                btn.addEventListener("click", showArcadeLobby);
+            });
+            document.getElementById("reaction-area")?.addEventListener("click", () => {
+                const area = document.getElementById("reaction-area");
+                if (reactionPhase === "idle") {
+                    armReaction();
+                    return;
+                }
+                if (reactionPhase === "wait") {
+                    clearTimeout(reactionTimer);
+                    reactionPhase = "idle";
+                    area.className = "idle";
+                    area.textContent = "Рано! Нажми, чтобы снова";
+                    document.getElementById("reaction-score").textContent = "Фальстарт";
+                    return;
+                }
+                if (reactionPhase === "go") {
+                    const ms = Math.round(performance.now() - reactionStart);
+                    reactionPhase = "idle";
+                    area.className = "idle";
+                    area.textContent = ms + " мс — нажми ещё раз";
+                    document.getElementById("reaction-score").textContent = ms + " мс";
+                }
+            });
         }
+
+        // авто-вход в arcade по хэшу (после полной загрузки DOM)
+        function bootArcade() {
+            bindArcadeUI();
+            if (isArcadeHash()) showArcade();
+        }
+        if (document.readyState === "loading") {
+            document.addEventListener("DOMContentLoaded", bootArcade);
+        } else {
+            bootArcade();
+        }
+        window.addEventListener("load", () => {
+            if (isArcadeHash()) showArcade();
+        });
 
         // Старт: сначала фильмы с TMDB, потом локальное состояние
         (async function bootstrap() {
@@ -4297,74 +4381,6 @@
         })();
     </script>
 
-    <!-- Скрытый аркадный зал: только по ссылке .../#arcade -->
-    <div class="arcade-root" id="arcade-root" aria-hidden="true">
-        <div class="arcade-top">
-            <h1>Arcade <span>скрытый зал</span></h1>
-            <button type="button" class="arcade-back" id="arcade-to-kino">← К фильмам</button>
-        </div>
-        <div class="arcade-body">
-            <div class="arcade-lobby" id="arcade-lobby">
-                <div class="arcade-grid">
-                    <div class="arcade-card" data-game="snake">
-                        <div class="ac-emoji">🐍</div>
-                        <h3>Змейка</h3>
-                        <p>Классика. Стрелки или свайпы</p>
-                    </div>
-                    <div class="arcade-card" data-game="memory">
-                        <div class="ac-emoji">🃏</div>
-                        <h3>Память</h3>
-                        <p>Найди пары карточек</p>
-                    </div>
-                    <div class="arcade-card" data-game="reaction">
-                        <div class="ac-emoji">⚡</div>
-                        <h3>Реакция</h3>
-                        <p>Нажми, когда загорится зелёный</p>
-                    </div>
-                </div>
-                <p class="arcade-hint">Сюда можно добавлять игры. Страница открывается только по ссылке с <b>#arcade</b> — в обычном меню её нет.</p>
-            </div>
-
-            <div class="arcade-game-view" id="game-snake">
-                <div class="game-frame">
-                    <div class="game-toolbar">
-                        <button type="button" class="game-btn" data-back-lobby>← Лобби</button>
-                        <h2>Змейка</h2>
-                        <span class="game-score" id="snake-score">Счёт: 0</span>
-                    </div>
-                    <canvas id="snake-canvas" width="320" height="320"></canvas>
-                    <div style="text-align:center;margin-top:12px;">
-                        <button type="button" class="game-btn gold" id="snake-restart">Заново</button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="arcade-game-view" id="game-memory">
-                <div class="game-frame">
-                    <div class="game-toolbar">
-                        <button type="button" class="game-btn" data-back-lobby>← Лобби</button>
-                        <h2>Память</h2>
-                        <span class="game-score" id="memory-score">Ходы: 0</span>
-                    </div>
-                    <div id="memory-board"></div>
-                    <div style="text-align:center;margin-top:12px;">
-                        <button type="button" class="game-btn gold" id="memory-restart">Заново</button>
-                    </div>
-                </div>
-            </div>
-
-            <div class="arcade-game-view" id="game-reaction">
-                <div class="game-frame">
-                    <div class="game-toolbar">
-                        <button type="button" class="game-btn" data-back-lobby>← Лобби</button>
-                        <h2>Реакция</h2>
-                        <span class="game-score" id="reaction-score">—</span>
-                    </div>
-                    <div id="reaction-area" class="idle">Нажми, чтобы начать</div>
-                </div>
-            </div>
-        </div>
-    </div>
 
 </body>
 </html>

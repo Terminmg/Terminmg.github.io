@@ -2898,10 +2898,10 @@
             if (queue.length === 0) {
                 cardStack.innerHTML = `
                     <div class="empty-state">
-                        <div style="font-size: 46px;">🎬</div>
-                        <h3>Все фильмы просмотрены</h3>
+                        <div style="font-size: 46px;">📡</div>
+                        <h3>Нет соединения, проверьте VPN</h3>
                         <p style="font-size: 14.5px; color: var(--text-muted); line-height: 1.5;">
-                            Ты прошёл всю подборку. Все списки сохранены в верхнем меню.
+                            Не удалось загрузить фильмы. Включи VPN или настрой прокси TMDB и обнови страницу.
                         </p>
                         <button class="primary-btn" onclick="openToWatchModal()">Посмотрю (${toWatchMovies.length})</button>
                         <button class="primary-btn" style="background: var(--accent-like); color: #0f1a12;" onclick="openRatedModal()">Оценённые (${ratedMovies.length})</button>

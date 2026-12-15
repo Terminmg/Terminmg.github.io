@@ -1868,26 +1868,26 @@
             : "https://image.tmdb.org/t/p/w500";
 
         const TMDB_GENRE_MAP = {
-            28: ["экшен", "боевик", "динамичный"],
-            12: ["приключения", "путешествие"],
-            16: ["анимация", "семейный"],
-            35: ["комедия", "юмор", "лёгкий"],
-            80: ["криминал", "насилие"],
+            28: ["экшен", "боевик"],
+            12: ["приключения"],
+            16: ["анимация", "мультфильм", "семейный"],
+            35: ["комедия", "юмор"],
+            80: ["криминал"],
             99: ["документальный"],
-            18: ["драма", "серьёзный", "эмоциональный"],
-            10751: ["семейный", "лёгкий"],
+            18: ["драма", "серьёзный"],
+            10751: ["семейный", "детский"],
             14: ["фэнтези", "магия"],
             36: ["исторический"],
-            27: ["ужасы", "мрачный", "напряжённый"],
+            27: ["ужасы", "мрачный"],
             10402: ["музыка"],
-            9648: ["детектив", "загадка", "интрига"],
-            10749: ["мелодрама", "любовь", "романтика"],
-            878: ["фантастика", "научная фантастика", "будущее"],
-            53: ["триллер", "напряжённый"],
+            9648: ["детектив", "загадка"],
+            10749: ["мелодрама", "романтика"],
+            878: ["фантастика", "научная фантастика"],
+            53: ["триллер"],
             10752: ["военная", "исторический"],
             37: ["вестерн"],
             // TV-specific
-            10759: ["экшен", "приключения", "динамичный"],
+            10759: ["экшен", "приключения"],
             10765: ["фантастика", "фэнтези"],
             10766: ["мелодрама", "сериалы"],
             10767: ["ток-шоу"],
@@ -1895,6 +1895,22 @@
             10763: ["новости"],
             10764: ["реалити"]
         };
+
+        // Слишком общие теги — почти не влияют на рекомендации
+        const GENERIC_TAGS = new Set([
+            "фильм", "сериал", "сериалы", "высокий рейтинг", "рейтинг 6+", "рейтинг 7+",
+            "рейтинг 8+", "рейтинг 9+", "топ TMDB", "много оценок", "известное",
+            "мало оценок", "низкий рейтинг", "возрастной рейтинг", "новинки"
+        ]);
+
+        // Ключевые слова в названии/описании → стиль (чтобы отличать MCU от hard sci-fi)
+        const STYLE_HINTS = [
+            { re: /avengers|marvel|spider-?man|batman|superman|x-men|deadpool|guardians of the galaxy|мстител|человек-?паук|бэтмен|супермен|дэдпул|стражи галактики/i, tags: ["супергерои", "комиксы", "блокбастер"] },
+            { re: /star wars|звездн(ые|ых) войн/i, tags: ["космическая сага", "фэнтези", "блокбастер"] },
+            { re: /harry potter|гарри поттер|lord of the rings|властелин колец|hobbit|хоббит/i, tags: ["фэнтези", "магия", "сага"] },
+            { re: /pixar|disney|dreamworks|illumination|пиксар|дисней/i, tags: ["анимация", "мультфильм", "семейный"] },
+            { re: /fast and furious|форсаж|mission:? impossible|миссивн|джон уик|john wick/i, tags: ["экшен", "блокбастер"] }
+        ];
 
         const GRADIENT_PALETTE = [
             "linear-gradient(145deg, #1a1814, #2a2520)",
@@ -1950,6 +1966,25 @@
                 } else {
                     tags.add("2020-е"); tags.add("современный"); tags.add("новинки");
                 }
+            }
+
+            // Стиль по названию (супергерои vs серьёзная фантастика и т.п.)
+            const titleBlob = ((isTv ? (m.name || m.original_name) : (m.title || m.original_title)) || "") + " " + (m.overview || "");
+            STYLE_HINTS.forEach(h => {
+                if (h.re.test(titleBlob)) h.tags.forEach(t => tags.add(t));
+            });
+
+            // Комбо жанров: sci-fi + action + adventure без drama → скорее блокбастер
+            const gids = new Set(m.genre_ids || []);
+            if (gids.has(878) && gids.has(28) && !gids.has(18)) {
+                tags.add("блокбастер");
+                tags.add("динамичный");
+            }
+            if (gids.has(878) && gids.has(18) && !gids.has(16)) {
+                tags.add("серьёзная фантастика");
+            }
+            if (gids.has(16) && !gids.has(27) && !gids.has(53)) {
+                tags.add("мультфильм");
             }
 
             // оценки TMDB → теги
@@ -2091,6 +2126,18 @@
                 kws.forEach(k => {
                     if (k.length > 2 && !movie.tags.includes(k)) movie.tags.push(k);
                 });
+
+                // Стиль из keywords TMDB
+                const kwBlob = kws.join(" ");
+                if (/superhero|marvel comic|dc comics|comic book/i.test(kwBlob)) {
+                    ["супергерои", "комиксы", "блокбастер"].forEach(t => {
+                        if (!movie.tags.includes(t)) movie.tags.push(t);
+                    });
+                }
+                if (/space travel|astronaut|black hole|time travel|artificial intelligence|dystopia/i.test(kwBlob)) {
+                    if (!movie.tags.includes("серьёзная фантастика")) movie.tags.push("серьёзная фантастика");
+                    if (!movie.tags.includes("научная фантастика")) movie.tags.push("научная фантастика");
+                }
 
                 movie.enriched = true;
             } catch (e) {
@@ -2714,59 +2761,115 @@
                 if (!cfg) return;
                 const delta = cfg.delta;
                 (item.tags || []).forEach(tag => {
-                    hiddenTagWeights[tag] = (hiddenTagWeights[tag] || 0) + delta;
+                    // общие теги почти не учим
+                    if (GENERIC_TAGS.has(tag)) return;
+                    // специфичные теги (режиссёр/актёр/стиль) — полный вес
+                    const isSpecific = tag.includes(":") || tag === "супергерои" || tag === "комиксы"
+                        || tag === "серьёзная фантастика" || tag === "мультфильм" || tag === "анимация"
+                        || tag === "блокбастер" || tag === "научная фантастика";
+                    const factor = isSpecific ? 1.25 : 1;
+                    hiddenTagWeights[tag] = (hiddenTagWeights[tag] || 0) + delta * factor;
                 });
             });
+        }
+
+        function likedMovies() {
+            return ratedMovies.filter(m => (m.userScore || 0) >= 4);
+        }
+
+        function dislikedMovies() {
+            return ratedMovies.filter(m => (m.userScore || 0) <= 2);
         }
 
         function computeMovieRelevance(movie) {
             let score = 0;
             const tags = movie.tags || [];
-            const tagCount = Math.max(tags.length, 1);
+            const tagSet = new Set(tags);
 
-            // 1. Вклад тегов с мягким ограничением
+            // 1. Теги: игнорируем generic, сильнее специфичные
             let tagScore = 0;
+            let matchedSpecific = 0;
             tags.forEach(tag => {
+                if (GENERIC_TAGS.has(tag)) return;
                 const w = hiddenTagWeights[tag] || 0;
-                tagScore += Math.max(-3.2, Math.min(3.2, w));
+                if (w === 0) return;
+                const isSpecific = tag.includes(":") || ["супергерои","комиксы","серьёзная фантастика","мультфильм","анимация","блокбастер","научная фантастика","фэнтези"].includes(tag);
+                const capped = Math.max(-4, Math.min(4, w));
+                tagScore += capped * (isSpecific ? 1.4 : 1);
+                if (capped > 0 && isSpecific) matchedSpecific++;
             });
-            score += tagScore / Math.sqrt(tagCount);
+            score += tagScore;
 
-            // 2. Сильный бонус за любимых режиссёров и актёров
+            // 2. Режиссёры / актёры
             if (movie.directors && movie.directors.length) {
                 movie.directors.forEach(d => {
-                    const key = "режиссёр:" + d;
-                    score += (hiddenTagWeights[key] || 0) * 1.85;
+                    score += (hiddenTagWeights["режиссёр:" + d] || 0) * 2.1;
                 });
             }
             if (movie.actors && movie.actors.length) {
                 movie.actors.slice(0, 3).forEach(a => {
-                    const key = "актёр:" + a;
-                    score += (hiddenTagWeights[key] || 0) * 1.35;
+                    score += (hiddenTagWeights["актёр:" + a] || 0) * 1.5;
                 });
             }
 
-            // 3. Качество TMDB (сильнее в начале)
+            // 3. Год: держимся ближе к любимым
+            const likes = likedMovies();
+            if (likes.length >= 2 && movie.year && movie.year !== "—") {
+                const years = likes.map(m => Number(m.year)).filter(y => y > 1900);
+                if (years.length) {
+                    const avgYear = years.reduce((a, b) => a + b, 0) / years.length;
+                    const dy = Math.abs(Number(movie.year) - avgYear);
+                    if (dy <= 8) score += 1.2;
+                    else if (dy <= 15) score += 0.3;
+                    else if (dy <= 25) score -= 0.8;
+                    else score -= 2.0; // 80–90-е, если любишь современное
+                }
+            }
+
+            // 4. Жёсткие штрафы по стилю
+            const likedAnim = likes.some(m => (m.tags || []).some(t => t === "анимация" || t === "мультфильм"));
+            const likedHero = likes.some(m => (m.tags || []).some(t => t === "супергерои" || t === "комиксы"));
+            const likedSeriousSf = likes.some(m => (m.tags || []).some(t => t === "серьёзная фантастика" || t === "научная фантастика"));
+            const dislikedHero = dislikedMovies().some(m => (m.tags || []).some(t => t === "супергерои" || t === "комиксы"));
+
+            if (!likedAnim && (tagSet.has("анимация") || tagSet.has("мультфильм"))) {
+                score -= 4.5; // не засовываем мультики, если не лайкал
+            }
+            if (!likedAnim && tagSet.has("семейный") && tagSet.has("детский")) {
+                score -= 2.5;
+            }
+            if (likedSeriousSf && !likedHero && (tagSet.has("супергерои") || tagSet.has("комиксы"))) {
+                score -= 3.8; // hard sci-fi ≠ MCU
+            }
+            if (dislikedHero && (tagSet.has("супергерои") || tagSet.has("комиксы"))) {
+                score -= 3.0;
+            }
+            if (likedSeriousSf && tagSet.has("лёгкий")) {
+                score -= 1.2;
+            }
+            // если почти нет пересечений по смыслу — штраф
+            if (likes.length >= 3 && matchedSpecific === 0 && tagScore < 1) {
+                score -= 1.5;
+            }
+
+            // 5. Качество — слабее после персонализации
             const va = movie.voteAverage || 0;
             const vc = movie.voteCount || 0;
-            const quality = (va * 0.18) + (Math.log10(vc + 10) * 0.28);
-            const qualityWeight = ratedMovies.length < 6 ? 0.95 : ratedMovies.length < 14 ? 0.45 : 0.22;
+            const quality = (va * 0.12) + (Math.log10(vc + 10) * 0.15);
+            const qualityWeight = ratedMovies.length < 5 ? 0.9 : ratedMovies.length < 12 ? 0.35 : 0.12;
             score += quality * qualityWeight;
 
-            // 4. Популярность — только на cold-start
-            if (ratedMovies.length < 9) {
-                score += Math.log10((movie.popularity || 1) + 1) * 0.55;
+            // 6. Популярность только в самом начале
+            if (ratedMovies.length < 5) {
+                score += Math.log10((movie.popularity || 1) + 1) * 0.4;
             }
 
-            // 5. Exploration
-            const exploration = ratedMovies.length < 4 ? 2.9 :
-                                ratedMovies.length < 10 ? 1.7 :
-                                ratedMovies.length < 20 ? 1.05 : 0.7;
+            // 7. Меньше рандома после накопления оценок
+            const exploration = ratedMovies.length < 4 ? 2.2 :
+                                ratedMovies.length < 10 ? 1.1 :
+                                ratedMovies.length < 20 ? 0.55 : 0.25;
             score += (Math.random() - 0.5) * 2 * exploration;
-
-            if (Math.random() < 0.055) {
-                score += Math.random() * 2.4;
-            }
+            if (Math.random() < 0.03) score += Math.random() * 1.5;
 
             return score;
         }

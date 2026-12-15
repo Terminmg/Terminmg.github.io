@@ -1955,7 +1955,11 @@
                 voteCount: vc,
                 voteAverage: va,
                 certification: null,
-                sortScore: popularity * recencyBoost
+                sortScore: popularity * recencyBoost,
+                directors: [],
+                actors: [],
+                keywords: [],
+                enriched: false
             };
         }
 
@@ -1972,6 +1976,79 @@
             if (/^\d{1,2}\+$/.test(c)) return c.toLowerCase().replace(/(\d+)/, (m) => m); // keep
             if (/^\d{1,2}\+$/.test(cert.trim())) return cert.trim();
             return null;
+        }
+
+
+        // ========== Улучшенное обогащение (режиссёр, актёры, keywords) ==========
+        async function enrichMovieCredits(movie) {
+            if (!movie || movie.enriched || !movie.tmdbId) return movie;
+
+            try {
+                const kind = movie.mediaType === "tv" ? "tv" : "movie";
+                const url = `${TMDB_BASE}/${kind}/${movie.tmdbId}?api_key=${TMDB_API_KEY}&language=ru-RU&append_to_response=credits,keywords`;
+                const res = await fetch(url);
+                if (!res.ok) return movie;
+                const data = await res.json();
+
+                // Режиссёры / создатели
+                const directors = [];
+                if (kind === "movie") {
+                    (data.credits?.crew || [])
+                        .filter(p => p.job === "Director")
+                        .slice(0, 2)
+                        .forEach(p => directors.push(p.name));
+                } else {
+                    (data.created_by || []).slice(0, 2).forEach(p => directors.push(p.name));
+                    (data.credits?.crew || [])
+                        .filter(p => p.job === "Director" || p.job === "Executive Producer")
+                        .slice(0, 2)
+                        .forEach(p => {
+                            if (!directors.includes(p.name)) directors.push(p.name);
+                        });
+                }
+                movie.directors = directors;
+
+                // Главные актёры
+                const actors = (data.credits?.cast || []).slice(0, 4).map(c => c.name);
+                movie.actors = actors;
+
+                // Keywords
+                let kws = [];
+                if (data.keywords) {
+                    const raw = data.keywords.keywords || data.keywords.results || [];
+                    kws = raw.slice(0, 8).map(k => (k.name || "").toLowerCase()).filter(Boolean);
+                }
+                movie.keywords = kws;
+
+                // Добавляем в tags
+                if (!movie.tags) movie.tags = [];
+                directors.forEach(d => {
+                    const t = "режиссёр:" + d;
+                    if (!movie.tags.includes(t)) movie.tags.push(t);
+                });
+                actors.slice(0, 3).forEach(a => {
+                    const t = "актёр:" + a;
+                    if (!movie.tags.includes(t)) movie.tags.push(t);
+                });
+                kws.forEach(k => {
+                    if (k.length > 2 && !movie.tags.includes(k)) movie.tags.push(k);
+                });
+
+                movie.enriched = true;
+            } catch (e) {
+                console.warn("enrichMovieCredits failed", movie.id, e);
+            }
+            return movie;
+        }
+
+        // Фоновая дозагрузка credits для ближайших кандидатов
+        async function enrichTopCandidates(limit = 18) {
+            const remaining = movieDatabase.filter(m => !seenIds.has(m.id) && !m.enriched);
+            const toEnrich = remaining.slice(0, limit);
+            for (const m of toEnrich) {
+                await enrichMovieCredits(m);
+                await new Promise(r => setTimeout(r, 55));
+            }
         }
 
         async function enrichAgeRating(movie) {
@@ -2574,31 +2651,86 @@
 
         function computeMovieRelevance(movie) {
             let score = 0;
-            (movie.tags || []).forEach(tag => {
-                score += (hiddenTagWeights[tag] || 0);
+            const tags = movie.tags || [];
+            const tagCount = Math.max(tags.length, 1);
+
+            // 1. Вклад тегов с мягким ограничением
+            let tagScore = 0;
+            tags.forEach(tag => {
+                const w = hiddenTagWeights[tag] || 0;
+                tagScore += Math.max(-3.2, Math.min(3.2, w));
             });
-            // шум: рекомендации не детерминированные
-            // exploration чуть сильнее, пока мало оценок
-            const exploration = ratedMovies.length < 5 ? 2.4 : ratedMovies.length < 15 ? 1.6 : 1.1;
-            score += (Math.random() - 0.5) * 2 * exploration;
-            // редкий «случайный сюрприз» — подмешиваем более слабый по весу фильм
-            if (Math.random() < 0.08) {
-                score += (Math.random() * 3);
+            score += tagScore / Math.sqrt(tagCount);
+
+            // 2. Сильный бонус за любимых режиссёров и актёров
+            if (movie.directors && movie.directors.length) {
+                movie.directors.forEach(d => {
+                    const key = "режиссёр:" + d;
+                    score += (hiddenTagWeights[key] || 0) * 1.85;
+                });
             }
+            if (movie.actors && movie.actors.length) {
+                movie.actors.slice(0, 3).forEach(a => {
+                    const key = "актёр:" + a;
+                    score += (hiddenTagWeights[key] || 0) * 1.35;
+                });
+            }
+
+            // 3. Качество TMDB (сильнее в начале)
+            const va = movie.voteAverage || 0;
+            const vc = movie.voteCount || 0;
+            const quality = (va * 0.18) + (Math.log10(vc + 10) * 0.28);
+            const qualityWeight = ratedMovies.length < 6 ? 0.95 : ratedMovies.length < 14 ? 0.45 : 0.22;
+            score += quality * qualityWeight;
+
+            // 4. Популярность — только на cold-start
+            if (ratedMovies.length < 9) {
+                score += Math.log10((movie.popularity || 1) + 1) * 0.55;
+            }
+
+            // 5. Exploration
+            const exploration = ratedMovies.length < 4 ? 2.9 :
+                                ratedMovies.length < 10 ? 1.7 :
+                                ratedMovies.length < 20 ? 1.05 : 0.7;
+            score += (Math.random() - 0.5) * 2 * exploration;
+
+            if (Math.random() < 0.055) {
+                score += Math.random() * 2.4;
+            }
+
             return score;
         }
 
-        function pickNextWithRandom(rest) {
+        function pickNextWithRandom(rest, preferDiversity = false) {
             if (rest.length === 0) return null;
-            // шире пул в начале, чтобы не одни и те же хиты
-            const topN = Math.min(ratedMovies.length === 0 ? 14 : 10, rest.length);
-            const pool = rest.slice(0, topN);
+
+            const topN = Math.min(
+                ratedMovies.length === 0 ? 16 :
+                ratedMovies.length < 6 ? 12 : 9,
+                rest.length
+            );
+            let pool = rest.slice(0, topN);
+
+            // Лёгкая диверсификация по тегам на cold-start
+            if (preferDiversity && ratedMovies.length < 8 && pool.length > 4) {
+                const recentTags = new Set();
+                ratedMovies.slice(0, 3).forEach(m => {
+                    (m.tags || []).slice(0, 4).forEach(t => recentTags.add(t));
+                });
+                pool = [...pool].sort((a, b) => {
+                    const overlapA = (a.tags || []).filter(t => recentTags.has(t)).length;
+                    const overlapB = (b.tags || []).filter(t => recentTags.has(t)).length;
+                    return overlapA - overlapB;
+                });
+            }
+
             let total = 0;
             const weights = pool.map((_, i) => {
-                const w = (topN - i) * (topN - i); // чуть сильнее вес верха, но не абсолютный
+                const w = (topN - i + 1) * (topN - i + 1);
                 total += w;
                 return w;
             });
+
             let r = Math.random() * total;
             for (let i = 0; i < pool.length; i++) {
                 r -= weights[i];
@@ -2619,8 +2751,7 @@
                 if (lockedNextId && remaining.some(m => m.id === lockedNextId)) {
                     lockedCurrentId = lockedNextId;
                 } else {
-                    // первая карточка тоже из случайного пула, не всегда №1 базы
-                    const firstPick = pickNextWithRandom(remaining) || remaining[0];
+                    const firstPick = pickNextWithRandom(remaining, true) || remaining[0];
                     lockedCurrentId = firstPick.id;
                 }
                 lockedNextId = null;
@@ -2632,10 +2763,14 @@
             if (ratedMovies.length > 0) {
                 rest.sort((a, b) => computeMovieRelevance(b) - computeMovieRelevance(a));
             } else {
-                // без оценок: сильный рандом + популярность
+                // Cold-start: качество + популярность + рандом
                 rest.sort((a, b) => {
-                    const sa = (a.sortScore || a.popularity || 0) * (0.5 + Math.random()) + Math.random() * 50;
-                    const sb = (b.sortScore || b.popularity || 0) * (0.5 + Math.random()) + Math.random() * 50;
+                    const sa = (a.sortScore || a.popularity || 0) * (0.55 + Math.random() * 0.7)
+                             + (a.voteAverage || 0) * 8
+                             + Math.random() * 35;
+                    const sb = (b.sortScore || b.popularity || 0) * (0.55 + Math.random() * 0.7)
+                             + (b.voteAverage || 0) * 8
+                             + Math.random() * 35;
                     return sb - sa;
                 });
             }
@@ -2646,7 +2781,7 @@
                 return [currentMovie, nextMovie, ...tail];
             } else {
                 if (rest.length > 0) {
-                    const picked = pickNextWithRandom(rest);
+                    const picked = pickNextWithRandom(rest, ratedMovies.length < 8);
                     lockedNextId = picked ? picked.id : rest[0].id;
                     const nextMovie = rest.find(m => m.id === lockedNextId) || rest[0];
                     const tail = rest.filter(m => m.id !== lockedNextId);
@@ -2905,7 +3040,8 @@
         }
 
         function setupDrag(card, movie) {
-            // подтягиваем возрастной рейтинг для верхней карточки
+            // подтягиваем credits + возраст
+            enrichMovieCredits(movie);
             enrichAgeRating(movie);
 
             let startX = 0;
@@ -3555,6 +3691,9 @@
             renderCards();
             initOfficialPosters();
             startOnboardIfNeeded();
+            // Фоном обогащаем ближайшие фильмы (режиссёр/актёры/keywords)
+            setTimeout(() => enrichTopCandidates(18), 1500);
+            setTimeout(() => enrichTopCandidates(22), 5000);
         })();
     </script>
 </body>

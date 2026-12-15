@@ -84,37 +84,68 @@
         }
 
         .watchlist-btn {
-            background: rgba(243, 239, 232, 0.05);
-            border: 1px solid var(--border-mid);
-            color: var(--text-main);
-            padding: 8px 14px;
-            border-radius: 10px;
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            padding: 8px 12px;
+            border-radius: 8px;
             font-size: 13.5px;
             font-weight: 600;
             cursor: pointer;
             display: flex;
             align-items: center;
-            gap: 8px;
-            transition: background 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+            gap: 7px;
+            transition: background 0.15s ease, color 0.15s ease, transform 0.12s ease;
         }
 
         .watchlist-btn:hover {
-            background: rgba(243, 239, 232, 0.09);
-            border-color: rgba(243, 239, 232, 0.22);
+            background: rgba(243, 239, 232, 0.08);
+            color: var(--text-main);
+        }
+
+        .watchlist-btn:active {
+            transform: scale(0.96);
+            background: rgba(243, 239, 232, 0.12);
+        }
+
+        /* Иконка поиска — только лупа */
+        .watchlist-btn.search-only {
+            padding: 8px;
+            color: var(--text-muted);
+        }
+        .watchlist-btn.search-only:hover {
+            color: var(--text-main);
+            background: rgba(243, 239, 232, 0.1);
+        }
+        .watchlist-btn.search-only svg {
+            display: block;
+            width: 20px;
+            height: 20px;
         }
 
         .watchlist-count {
-            background: var(--accent-like);
-            color: #0f1a12;
+            background: rgba(109, 155, 120, 0.22);
+            color: #b8d4be;
             font-size: 11.5px;
             font-weight: 700;
             padding: 2px 7px;
-            border-radius: 6px;
+            border-radius: 5px;
+            min-width: 1.4em;
+            text-align: center;
         }
 
         .watchlist-count.towatch {
-            background: var(--accent-warm);
-            color: #1a1510;
+            background: rgba(201, 168, 124, 0.22);
+            color: #e0d0b8;
+        }
+
+        .watchlist-btn:hover .watchlist-count {
+            background: rgba(109, 155, 120, 0.35);
+            color: #d4ead8;
+        }
+        .watchlist-btn:hover .watchlist-count.towatch {
+            background: rgba(201, 168, 124, 0.35);
+            color: #f0e4d0;
         }
 
         .main-stage {
@@ -911,14 +942,14 @@
             display: none;
             align-items: center;
             gap: 10px;
-            background: rgba(255, 255, 255, 0.08);
-            border: 1px solid rgba(255, 255, 255, 0.14);
-            padding: 5px 12px 5px 5px;
+            background: transparent;
+            border: none;
+            padding: 4px 10px 4px 4px;
             border-radius: 999px;
             cursor: pointer;
-            transition: background 0.2s ease;
+            transition: background 0.15s ease;
         }
-        .user-chip:hover { background: rgba(255, 255, 255, 0.14); }
+        .user-chip:hover { background: rgba(243, 239, 232, 0.08); }
         .user-chip.visible { display: flex; }
 
         .user-avatar {
@@ -1156,18 +1187,18 @@
                 padding: 7px 8px;
                 font-size: 12px;
                 gap: 4px;
-                border-radius: 10px;
+                border-radius: 8px;
             }
 
-            .watchlist-btn span:first-child {
-                /* hide text labels where possible via specific classes below */
+            .watchlist-btn.search-only {
+                padding: 7px;
+            }
+            .watchlist-btn.search-only svg {
+                width: 18px;
+                height: 18px;
             }
 
-            .search-btn-label {
-                display: none;
-            }
-
-            /* hide long texts on tiny screens, keep icons/counts */
+            /* на узких экранах оставляем только счётчики */
             #open-towatch > span:first-child,
             #open-watchlist > span:first-child {
                 display: none;
@@ -1630,9 +1661,11 @@
             <span class="logo-badge">SMART</span>
         </div>
         <div class="header-actions">
-            <button class="watchlist-btn" id="open-search" title="Найти фильм">
-                <span>🔍</span>
-                <span class="search-btn-label">Поиск</span>
+            <button class="watchlist-btn search-only" id="open-search" title="Найти фильм" aria-label="Поиск">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <line x1="16.5" y1="16.5" x2="21" y2="21"></line>
+                </svg>
             </button>
             <button class="watchlist-btn" id="open-towatch">
                 <span>Посмотрю</span>

@@ -1654,11 +1654,11 @@
             <div class="rating-panel">
                 <div class="rating-label-preview" id="rating-preview">Как тебе этот фильм?</div>
                 <div class="rating-circles" id="rating-scale">
-                    <button class="rate-circle" data-score="1" aria-label="Ужасно, зря потратил время"></button>
-                    <button class="rate-circle" data-score="2" aria-label="Слабовато, не зашло"></button>
+                    <button class="rate-circle" data-score="1" aria-label="Ужасно"></button>
+                    <button class="rate-circle" data-score="2" aria-label="Плохо"></button>
                     <button class="rate-circle" data-score="3" aria-label="Нейтрально"></button>
-                    <button class="rate-circle" data-score="4" aria-label="Отличный фильм, понравился"></button>
-                    <button class="rate-circle" data-score="5" aria-label="Шедевр — добавить в Посмотрю"></button>
+                    <button class="rate-circle" data-score="4" aria-label="Хорошо"></button>
+                    <button class="rate-circle" data-score="5" aria-label="Шедеврально"></button>
                 </div>
             </div>
 
@@ -2291,11 +2291,11 @@
         }
 
         const ratingConfig = {
-            1: { delta: -2, label: "Ужасно, зря потратил время", short: "Ужасно", color: "#ef4444" },
-            2: { delta: -1, label: "Слабовато, не зашло", short: "Не зашло", color: "#f97316" },
+            1: { delta: -2, label: "Ужасно", short: "Ужасно", color: "#ef4444" },
+            2: { delta: -1, label: "Плохо", short: "Плохо", color: "#f97316" },
             3: { delta: 0,  label: "Нейтрально", short: "Нейтрально", color: "#eab308" },
-            4: { delta: 1,  label: "Отличный фильм, понравился", short: "Понравился", color: "#10b981" },
-            5: { delta: 2,  label: "Шедевр — в «Посмотрю»!", short: "Шедевр", color: "#3b82f6" }
+            4: { delta: 1,  label: "Хорошо", short: "Хорошо", color: "#10b981" },
+            5: { delta: 2,  label: "Шедеврально", short: "Шедеврально", color: "#3b82f6" }
         };
 
         let hiddenTagWeights = {};
@@ -2506,7 +2506,7 @@
             const favorites = ratedMovies.filter(m => m.userScore === 5).slice(0, 5);
             const favEl = document.getElementById("favorite-movies");
             if (favorites.length === 0) {
-                favEl.innerHTML = `<div class="profile-empty">Пока нет оценок «Шедевр» (5)</div>`;
+                favEl.innerHTML = `<div class="profile-empty">Пока нет оценок «Шедеврально» (5)</div>`;
             } else {
                 favEl.innerHTML = favorites.map(m => {
                     const live = movieDatabase.find(x => x.id === m.id) || m;
@@ -2517,7 +2517,7 @@
                                 <div class="pm-title">${m.title}</div>
                                 <div class="pm-meta">
                                     <span class="score-dot-mini" style="background:#3b82f6;"></span>
-                                    Шедевр · ${m.year || ""}
+                                    Шедеврально · ${m.year || ""}
                                 </div>
                             </div>
                         </div>
@@ -3620,7 +3620,7 @@
             {
                 emoji: "🔵",
                 title: "Кружки оценки",
-                text: "1–2 — не заходит, 3 — нейтрально, 4 — нравится, 5 — шедевр (и в «Посмотрю»). Чем больше оценок, тем умнее лента.",
+                text: "1 — ужасно, 2 — плохо, 3 — нейтрально, 4 — хорошо, 5 — шедеврально (и в «Посмотрю»). Чем больше оценок, тем умнее лента.",
                 gestures: null
             },
             {

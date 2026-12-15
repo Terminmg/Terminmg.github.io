@@ -1851,8 +1851,21 @@
 
         // ========== TMDB ==========
         const TMDB_API_KEY = "35a4b8540c324efbcac9796aef3773f0";
-        const TMDB_BASE = "https://api.themoviedb.org/3";
-        const TMDB_IMG = "https://image.tmdb.org/t/p/w500";
+        // TMDB блокирует РФ/РБ. Варианты:
+        // 1) VPN
+        // 2) Свой Cloudflare Worker-прокси (вставь URL ниже, без слэша в конце)
+        //    Пример: "https://tmdb-proxy.твой-аккаунт.workers.dev"
+        const TMDB_PROXY = ""; // <-- сюда URL прокси, если есть
+        const TMDB_API_HOSTS = TMDB_PROXY
+            ? [TMDB_PROXY.replace(/\/$/, "") + "/3"]
+            : [
+                "https://api.themoviedb.org/3",
+                "https://api.tmdb.org/3"
+              ];
+        let TMDB_BASE = TMDB_API_HOSTS[0];
+        const TMDB_IMG = TMDB_PROXY
+            ? TMDB_PROXY.replace(/\/$/, "") + "/t/p/w500"
+            : "https://image.tmdb.org/t/p/w500";
 
         const TMDB_GENRE_MAP = {
             28: ["экшен", "боевик", "динамичный"],
@@ -2153,10 +2166,22 @@
         }
 
         async function fetchTmdbPage(path, page, extraParams = "") {
-            const url = `${TMDB_BASE}${path}?api_key=${TMDB_API_KEY}&language=ru-RU&page=${page}${extraParams}`;
-            const res = await fetch(url);
-            if (!res.ok) throw new Error("TMDB " + res.status);
-            return res.json();
+            const qs = `?api_key=${TMDB_API_KEY}&language=ru-RU&page=${page}${extraParams}`;
+            let lastErr = null;
+            for (const host of TMDB_API_HOSTS) {
+                try {
+                    const res = await fetch(host + path + qs);
+                    if (!res.ok) {
+                        lastErr = new Error("TMDB " + res.status);
+                        continue;
+                    }
+                    TMDB_BASE = host; // запоминаем рабочий хост
+                    return await res.json();
+                } catch (e) {
+                    lastErr = e;
+                }
+            }
+            throw lastErr || new Error("TMDB unreachable");
         }
 
         // ========== Ленивая подгрузка TMDB ==========
@@ -3729,7 +3754,7 @@
                 await loadMoviesFromTmdb();
             } catch (e) {
                 console.error("TMDB load failed", e);
-                if (statusText) statusText.textContent = "Не удалось загрузить фильмы. Проверь интернет.";
+                if (statusText) statusText.textContent = "TMDB недоступен из РФ без VPN/прокси. Включи VPN или настрой TMDB_PROXY в коде.";
             }
             loadState();
             updateStatusBanner();
